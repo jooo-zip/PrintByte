@@ -155,3 +155,36 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# ========================================
+# PrintByte-specific ignored files
+# ========================================
+
+# Environment variables and credentials
+.env
+.env.*
+!.env.example
+
+# SQLite databases and related files
+/data/
+*.sqlite
+*.sqlite3
+*.db
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal
+
+# Generated reports
+/exports/
+
+# Log files
+/logs/
+*.log
+
+# Temporary files
+/tmp/
+*.tmp
+
+# Operating system files
+Thumbs.db
+.DS_Store
