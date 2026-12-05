@@ -1,47 +1,49 @@
-/**
- * Project: PrintByte
- * Case Study: CS-14
- * Course: ELEC 3 - Node.js
- * Group: 9 - IV-BSIT B
- * File: server.js
- * Description: Main application entry point.
- */
+import { once } from "node:events";
+import { initializeDatabase, loadEnvironment, openDatabase } from "./db/database.js";
 
-import app from "./app.js";
-
-// Load local environment configuration when available
-try {
-    process.loadEnvFile(".env");
-} catch (error) {
-    if (error.code !== "ENOENT") {
+export async function startServer() {
+    loadEnvironment();
+    if (process.env.NODE_ENV === "production" && Buffer.byteLength(process.env.SESSION_SECRET ?? "") < 32) {
+        throw new Error("Production requires a random SESSION_SECRET of at least 32 bytes.");
+    }
+    const { default: app } = await import("./app.js");
+    const db = await openDatabase();
+    let server;
+    try {
+        const { seedStatus } = await initializeDatabase(db);
+        app.locals.db = db;
+        server = app.listen(Number(process.env.PORT || 3000), "0.0.0.0");
+        await once(server, "listening");
+        console.log("PrintByte listening on port", server.address().port, "| demo seed:", seedStatus);
+    } catch (error) {
+        await db.close();
         throw error;
     }
+    let closing;
+    function close() {
+        closing ??= (async () => {
+            try {
+                await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+            } finally {
+                await db.close();
+            }
+        })();
+        return closing;
+    }
+    return { server, close };
 }
 
-// Read server configuration
-const PORT = Number(process.env.PORT || 3000);
-const HOST = "0.0.0.0";
-
-const APP_URL =
-    process.env.APP_URL || `http://localhost:${PORT}`;
-
-// Start the Express server
-const server = app.listen(PORT, HOST, () => {
-    console.log("========================================");
-    console.log("             PRINTBYTE");
-    console.log("  Print Shop Job Order and Pricing System");
-    console.log("========================================");
-    console.log("Course: ELEC 3 - Node.js");
-    console.log("Group: 9 - IV-BSIT B");
-    console.log("Server Status: Running");
-    console.log(`Environment: ${process.env.NODE_ENV || "development"}`);
-    console.log(`Server URL: ${APP_URL}`);
-    console.log(`Health API: ${APP_URL}/api/health`);
-    console.log("========================================");
-});
-
-// Handle server startup errors
-server.on("error", (error) => {
-    console.error("Server startup failed:", error.message);
-    process.exit(1);
-});
+if (import.meta.main) {
+    try {
+        const { close } = await startServer();
+        const shutdown = () => close().catch(() => {
+            console.error("PrintByte shutdown failed.");
+            process.exitCode = 1;
+        });
+        process.once("SIGINT", shutdown);
+        process.once("SIGTERM", shutdown);
+    } catch (error) {
+        console.error("PrintByte startup failed.", error.publicMessage ?? "Check local configuration and port availability.");
+        process.exitCode = 1;
+    }
+}
