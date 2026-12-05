@@ -1,5 +1,8 @@
-# Proposed API contract — approve/freeze in Batch 01B
-These are intended resource routes, not existing endpoints except /api/health. Final route names, JSON fields and actual examples must match implementation and README. Use same-origin session cookie; role and record ownership server-side; CSRF protection for state-changing browser requests (verify same-origin and/or token; webhook exception with provider verification). All responses JSON except 204, CSV, QR binary, HTML/static. Error format {"error":"human-readable message"}; no stack/secret. Common 400 invalid, 401 unauthenticated, 403 forbidden, 404 missing or hidden record, 409 invalid state/conflict, 500 generic, 503 external unavailable. Validate POST/PUT and PATCH. Paginate/bound lists if needed.
+# PrintByte shared API contract, Batch 01B
+
+**VERIFIED locally:** GET / returns system metadata, GET /api/health returns liveness, unknown routes return JSON 404, and malformed JSON returns 400. The API rows below are approved interfaces for future batches except the existing health endpoint. Feature PRs must supply real HTTP tests and update the README with observed responses.
+
+Use a same-origin session cookie and server-side role and ownership checks. Protect browser mutations against CSRF, including login. Provider callbacks have separate verification. Responses use JSON except 204, CSV, QR images and HTML/static assets. Errors return {"error":"human-readable message"}. Use 400 for invalid input, 401 for invalid identity/session, 403 for a forbidden role, 404 for a missing or hidden order, 409 for a duplicate or state conflict, 500 for an internal error and 503 for an unavailable dependency.
 
 | Method / path | Role | Body / response (proposed) |
 |---|---|---|
@@ -11,7 +14,7 @@ These are intended resource routes, not existing endpoints except /api/health. F
 | GET /api/pricing | signed-in | 200 active rate list |
 | POST /api/pricing/quote | customer | paperSize,colorMode,pages,copies,bindingType; 200 rate snapshot,totalCentavos,currency |
 | PUT /api/pricing/:id | owner | amountCentavos; 200 updated rate |
-| GET /api/orders | signed-in | customer own, staff/owner authorized list; 200 |
+| GET /api/orders | signed-in | customer own, staff paid operational orders, shop owner all orders; 200 |
 | POST /api/orders | customer | filename,paperSize,colorMode,pages,copies,bindingType; 201 order with server total |
 | GET /api/orders/:id | authorized | 200 order (no other customer's private details) |
 | PUT /api/orders/:id | owning customer | same input, eligible state; 200 updated |
@@ -22,8 +25,8 @@ These are intended resource routes, not existing endpoints except /api/health. F
 | POST /api/payments/webhook | provider verified | exact payload/header per verified Xendit docs; appropriate acknowledgement, no browser auth |
 | GET /api/queue | staff/owner | 200 FIFO paid jobs |
 | PATCH /api/orders/:id/status | staff/owner | status; 200 only legal transitions |
-| GET /api/orders/:id/claim | owner customer / authorized staff | 200 ready paid code metadata (limit access) |
-| GET /api/orders/:id/qr | owning customer / authorized staff | image from cached backend goQR response or safe error, text fallback via claim endpoint |
+| GET /api/orders/:id/claim | owning customer only | 200 {code} for a paid, ready, unused claim |
+| GET /api/orders/:id/qr | owning customer only | ready-claim image or safe error, text fallback via claim endpoint |
 | POST /api/orders/:id/claim | staff/owner | code; 200 completed, reject wrong/reused |
 | GET /api/reports/sales?date=YYYY-MM-DD | owner | 200 date,count,totalCentavos,rows |
 | GET /api/reports/sales.csv?date=YYYY-MM-DD | owner | 200 CSV, appropriate headers |
@@ -31,4 +34,36 @@ These are intended resource routes, not existing endpoints except /api/health. F
 | POST /api/users | owner | name,email,password; staff only; 201 |
 | PATCH /api/users/:id | owner | active/name as allowed; 200; no arbitrary elevation |
 
-Order enum values: short/a4/long; bw/color; none/soft/hard; awaiting_payment/queued/printing/ready/completed/cancelled. Payment state pending/paid/failed/cancelled; unpaid if no attempts. UTC timestamps ISO8601. API property names camelCase, DB snake_case. Central validation and exact response shapes to be frozen with actual contract fixtures before member work. Payment provider contract intentionally NOT invented; verify product/version, webhook authentication, lifecycle, retry/idempotency, hosted URL and test methods in official docs first. No client amount accepted. Session config and code security in AGENTS.md. Update frontend consumers/tests when contract changes, only through coordinator.
+## Shared validation and response shapes
+
+**PROPOSED implementation against the approved permissions.** IDs are positive safe integers. Validate each mutation against its allowed fields and reject unknown or privileged fields. Normalize emails and trim names. Proposed defaults for the auth batch are name length 1–100, email length at most 254, and passwords at least eight characters and at most 72 UTF-8 bytes. Preserve password whitespace. Reject a role field on public registration and always assign customer. Recheck the active account for each authenticated request. Reject expired sessions, regenerate the session at login, destroy it at logout, and invalidate sessions when disabling staff. Decide the proxy trust setting for the actual host before enabling production secure cookies.
+
+Paper sizes are short/a4/long, colors bw/color, bindings none/soft/hard. A quote takes exactly paperSize, colorMode, pages and copies and bindingType. Enforce integer pages 1–1000, copies 1–100 and safe-integer arithmetic. Orders also require a trimmed filename of 1–255 characters. Use UTC ISO timestamps, camelCase JSON and snake_case database columns. Lists return JSON arrays. A user returns {id,name,email,role,active}. A rate returns {id,kind,paperSize,colorMode,bindingType,amountCentavos,active}. Unused rate dimensions are null.
+
+An order returns {id,customerId,filename,paperSize,colorMode,pages,copies,bindingType,paperRateCentavos,bindingRateCentavos,totalCentavos,currency,status,paymentStatus,createdAt,updatedAt,paidAt}. Only the dedicated customer claim routes display a code. Restrict private checkout links to their owning customer's checkout response. Payment summaries expose {attemptRef,status,amountCentavos,currency,source,paidAt} to the owning customer or shop owner. Staff receive only the amount/status/source necessary to work a paid order. Staff can view paid queue work; staff and shop owners can submit a customer-presented code. Neither may display the code.
+
+### Fixtures for member tests
+
+These examples specify future behavior. They are synthetic fixtures, not captured provider or HTTP results.
+
+| Example | Expected contract |
+|---|---|
+| Quote input `{"paperSize":"a4","colorMode":"bw","pages":10,"copies":2,"bindingType":"soft"}` | 200 `{"paperRateCentavos":200,"bindingRateCentavos":2500,"totalCentavos":9000,"currency":"PHP"}` |
+| Create with that input and filename `Sample.pdf` | 201 order with the snapshot above, status awaiting_payment, paymentStatus unpaid, paidAt null. Reject customerId, role, status and client-supplied price fields. |
+| Foreign customer asks for order, payment, QR or claim | 404 with the common JSON error shape. Role-ineligible action uses 403. Disabled or expired identity uses 401. |
+| Delete own awaiting_payment order | 204 only if it has no attempts. Edit or cancel requires no pending/paid attempt. Preserve terminal attempts when an eligible edit recalculates an order. |
+| Checkout times out after reservation | Keep the single pending attempt until reconciled. Only verified terminal failure/cancellation releases it for a new attempt. Browser redirects cannot confirm payment. |
+| Staff requests printing to completed via status PATCH | 409. Staff/owner may advance queued → printing → ready. The atomic claim POST alone can consume a paid ready code and complete an order. A repeated claim is rejected. |
+| Owner requests daily sales | {date,count,totalCentavos,rows,seed,provider}. Each subtotal has {count,totalCentavos}. Rows have {orderId,source,amountCentavos,paidAt}. Combined figures must be labelled as including demo sales. Filter paid transactions by the half-open Asia/Manila day, with distinct CSV source labels. |
+
+### Planned worker operations by owner
+
+For Batch 02 login, look up the account and compare the supplied password with its stored bcrypt hash. The three DEMO_*_PASSWORD settings are only seed inputs. Sample emails and private credential handoff instructions are in [the database contract](DATABASE_SCHEMA.md#configure-fictional-demo-logins).
+
+- **Batch 02, Zheena.** createCustomer({name,email,passwordHash}), getActiveUser({userId}) and session-store get/set/touch/destroy operations. Sessions hold a minimal identity. The service handles bcrypt and the session lifecycle; the worker queries current account status. Coordinate auth middleware with Joseph.
+- **Batch 03, Joseph.** getOrder({actorId,orderId}), saveOrder({actorId,orderId?,input}) and reservePayment({actorId,orderId}). Perform eligibility and amount checks in the same transaction as the mutation. Reserve before contacting Xendit outside the transaction. Authenticate the callback and check order/attempt/ref/amount/currency before atomic paid + queued. Matching replay is idempotent. Conflicting evidence requires review.
+- **Batch 04, Danica.** advanceOrder({actorId,orderId,status}), consumeClaim({actorId,orderId,code}), salesForDay({actorId,date}). Sort by paidAt then order ID. Verify active staff/owner, paid, ready, matching code and unused state together. Claim consumption clears the code and records the completion time.
+
+These signatures describe future internal operations. The 01B handle currently accepts only initialize and counts. The coordinator must update worker, consumers, fixtures and tests together when extending it.
+
+**BLOCKED for Batch 03:** Xendit product/version, callback authentication, field mapping, terminal states, retry behavior, hosted URL and acknowledgements require official documentation and test-account verification. No provider-specific interface is assumed here.
