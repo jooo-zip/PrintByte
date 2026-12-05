@@ -29,7 +29,10 @@ app.use((req, res, next) => {
         timeZone: process.env.APP_TIMEZONE || "Asia/Manila"
     });
 
-    console.log(`[${dateTime}] ${req.method} ${req.originalUrl}`);
+    res.once("finish", () => {
+        const route = req.route?.path ?? "(unmatched or static)";
+        console.log(`[${dateTime}] ${req.method} ${route} ${res.statusCode}`);
+    });
 
     next();
 });
@@ -71,7 +74,7 @@ app.use((req, res) => {
 
 // Centralized error-handling middleware
 app.use((err, req, res, next) => {
-    console.error("Application error:", err.message);
+    console.error("Request processing failed.");
 
     if (res.headersSent) {
         return next(err);
