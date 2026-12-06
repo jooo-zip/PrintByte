@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { DatabaseSync } from "node:sqlite";
 import { isMainThread, parentPort, workerData } from "node:worker_threads";
 import { insertSamples } from "./seed.js";
+import { executeFeature, isFeatureOperation } from "./feature-operations.js";
 
 const schema = await readFile(new URL("./schema.sql", import.meta.url), "utf8");
 
@@ -58,14 +59,16 @@ export function initializeConnection(connection) {
 }
 
 function serveWorker(connection) {
-    parentPort.on("message", ({ id, operation }) => {
+    parentPort.on("message", ({ id, operation, args }) => {
         try {
             let result;
             switch (operation) {
                 case "initialize": result = initializeConnection(connection); break;
                 case "counts": result = counts(connection); break;
                 case "close": connection.close(); break;
-                default: throw condition("UNKNOWN_OPERATION", "Unknown database operation.");
+                default:
+                    if (!isFeatureOperation(operation)) throw condition("UNKNOWN_OPERATION", "Unknown database operation.");
+                    result = executeFeature(connection, operation, args);
             }
             parentPort.postMessage({ id, result });
             if (operation === "close") parentPort.close();
