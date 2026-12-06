@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orders | PrintByte</title><link rel="stylesheet" href="/orders.css"><script type="module" src="/orders.js"></script></head>
+<body><main><header>PrintByte</header><h1>Print orders</h1><p id="message" role="status" aria-live="polite"></p>
+<form id="specs"><fieldset disabled><legend>Printing specifications</legend>
+<label>Filename only<input name="filename" required maxlength="255" placeholder="Example.pdf"></label>
+<label>Paper size<select name="paperSize"><option value="a4">A4</option><option value="short">Short</option><option value="long">Long</option></select></label>
+<label>Color<select name="colorMode"><option value="bw">Black and white</option><option value="color">Color</option></select></label>
+<label>Pages<input type="number" name="pages" min="1" max="1000" value="1" required></label>
+<label>Copies<input type="number" name="copies" min="1" max="100" value="1" required></label>
+<label>Binding<select name="bindingType"><option value="none">None</option><option value="soft">Soft</option><option value="hard">Hard</option></select></label>
+<button type="button" id="quote">Calculate quote</button><button id="save">Save order</button><button type="button" id="reset" hidden>Stop editing</button>
+</fieldset></form><p id="breakdown" aria-live="polite"></p>
+<h2>Order history</h2><button id="refresh">Refresh status</button><section id="history"></section></main></body></html>
