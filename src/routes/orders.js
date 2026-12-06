@@ -40,7 +40,7 @@ export function ordersRouter({db,identify,sameOrigin,payments=paymentService({db
     route("get","/orders/:id/payments","listPayments");
     route("post","/orders/:id/payments","checkout");
     router.post("/payments/webhook",async(req,res)=>{
-        await payments.webhook(req.headers,req.body);
+        await payments.webhook(req.headersDistinct,req.body);
         res.status(204).end();
     });
     router.use((error,req,res,next)=>{

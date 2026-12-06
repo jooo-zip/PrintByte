@@ -1,9 +1,13 @@
 import {requireValue} from "./pricing.js";
 import {centavos} from "./xendit.js";
+import {createHash,timingSafeEqual} from "node:crypto";
 
 function matches(ok) { requireValue(ok,"CONFLICT","Provider evidence requires reconciliation."); }
 
-export function paymentService({db,provider,limits,authenticate}) {
+const tokenDigest = value => createHash("sha256").update(value,"utf8").digest();
+
+export function paymentService({db,provider,limits,webhookToken}) {
+    const expectedToken = typeof webhookToken==="string" && webhookToken.trim() ? tokenDigest(webhookToken) : null;
     const run=(name,args)=>db.execute(name,args);
     function matchSession(s,p,id) {
         matches(s && typeof id==="string" && id.length && s.payment_session_id===id &&
@@ -56,8 +60,12 @@ export function paymentService({db,provider,limits,authenticate}) {
             return {code:fresh?201:200,body:{attemptRef:p.attempt_ref,status:"pending",checkoutUrl:url.href}};
         },
         async webhook(headers,event) {
-            requireValue(provider && authenticate,"UNAVAILABLE","Inbound settlement is disabled.");
-            requireValue(await authenticate(headers),"UNAUTHORIZED","Invalid notification credentials.");
+            requireValue(provider && expectedToken,"UNAVAILABLE","Inbound settlement is disabled.");
+            // Node's headersDistinct retains each physical field, including duplicates.
+            const values=headers?.["x-callback-token"];
+            requireValue(Array.isArray(values) && values.length===1 && typeof values[0]==="string" &&
+                !values[0].includes(",") && timingSafeEqual(tokenDigest(values[0]),expectedToken),
+                "UNAUTHORIZED","Invalid notification credentials.");
             const expected={"payment_session.completed":"COMPLETED","payment_session.expired":"EXPIRED"};
             matches(event && Object.hasOwn(expected,event.event) && event.business_id===provider.merchantId);
             const data=event.data;

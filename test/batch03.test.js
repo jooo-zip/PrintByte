@@ -7,6 +7,7 @@ import {randomUUID} from "node:crypto";
 import {once} from "node:events";
 import {DatabaseSync} from "node:sqlite";
 import express from "express";
+import {request as httpRequest} from "node:http";
 import foundationApp from "../src/app.js";
 import {openDatabase} from "../src/db/database.js";
 import {paymentService} from "../src/services/payments.js";
@@ -61,7 +62,9 @@ async function fixture(t) {
         return Response.json(state.session);
     }});
     const limits={min:1,max:10000}; // Fictional transport only.
-    const payments=paymentService({db,provider,limits,authenticate:headers=>headers.fixture===true});
+    const webhookToken=randomUUID();
+    const callbackHeaders={"x-callback-token":[webhookToken]};
+    const payments=paymentService({db,provider,limits,webhookToken});
     function completed(){
         const capture_timestamp=new Date().toISOString();
         Object.assign(state.session,{status:"COMPLETED",payment_id:"py-fixture"});
@@ -69,7 +72,7 @@ async function fixture(t) {
             captures:[{capture_amount:90,capture_id:"cap-fixture",capture_timestamp}]};
         return {event:"payment_session.completed",business_id:"fixture",data:{...state.session}};
     }
-    return {db,sql,run,orderId,state,provider,payments,limits,completed,
+    return {db,sql,run,orderId,state,provider,payments,limits,completed,callbackHeaders,
         start:()=>payments.checkout(1,orderId),history:()=>run("listPayments",{orderId})};
 }
 
@@ -148,7 +151,7 @@ for(const failure of ["timeout","provider error"]) test(failure+" keeps reservat
     await assert.rejects(f.start(),{code:"UNAVAILABLE"});
     await assert.rejects(f.start(),{code:"CONFLICT"});
     assert.equal(f.state.creates,1);
-    await f.payments.webhook({fixture:true},f.completed());
+    await f.payments.webhook(f.callbackHeaders,f.completed());
     assert.equal((await f.history())[0].status,"paid");
 });
 
@@ -156,7 +159,7 @@ for(const terminal of ["EXPIRED","CANCELED"]) test(terminal+" releases only veri
     const f=await fixture(t);
     await f.start();
     f.state.session.status=terminal;
-    if(terminal==="EXPIRED") await f.payments.webhook({fixture:true},{event:"payment_session.expired",business_id:"fixture",data:f.state.session});
+    if(terminal==="EXPIRED") await f.payments.webhook(f.callbackHeaders,{event:"payment_session.expired",business_id:"fixture",data:f.state.session});
     else await assert.rejects(f.start(),{code:"CONFLICT"});
     assert.equal((await f.history())[0].status,terminal==="EXPIRED"?"failed":"cancelled");
     await assert.rejects(f.run("deleteOrder",{orderId:f.orderId}),{code:"CONFLICT"});
@@ -167,10 +170,10 @@ for(const terminal of ["EXPIRED","CANCELED"]) test(terminal+" releases only veri
 test("webhook rejects invalid evidence, rolls back both writes, settles once at capture time",async t=>{
     const f=await fixture(t);
     await f.start();
-    const event=f.completed(), webhook=()=>f.payments.webhook({fixture:true},event);
+    const event=f.completed(), webhook=()=>f.payments.webhook(f.callbackHeaders,event);
     await assert.rejects(f.payments.webhook({},event),{code:"UNAUTHORIZED"});
     for(const patch of [{amount:89},{currency:"USD"},{business_id:"foreign"},{payment_session_id:"other"},{payment_id:"other"}])
-        await assert.rejects(f.payments.webhook({fixture:true},{...event,data:{...event.data,...patch}}),{code:"CONFLICT"});
+        await assert.rejects(f.payments.webhook(f.callbackHeaders,{...event,data:{...event.data,...patch}}),{code:"CONFLICT"});
     for(const patch of [{request_amount:91},{currency:"USD"},{business_id:"foreign"},{status:"FAILED"},{captures:[]}]){
         const original=f.state.payment;
         f.state.payment={...original,...patch};
@@ -245,7 +248,7 @@ test("invalid key configuration, unsafe checkout URL and unsuccessful payment tr
     f.provider.create=async attempt=>({...await original(attempt),payment_link_url:"https://example.invalid/"});
     await assert.rejects(f.start(),{code:"CONFLICT"});
     await assert.rejects(f.start(),{code:"CONFLICT"});
-    await assert.rejects(f.payments.webhook({fixture:true},{business_id:"fixture",event:"payment.failure",data:f.state.session}),{code:"CONFLICT"});
+    await assert.rejects(f.payments.webhook(f.callbackHeaders,{business_id:"fixture",event:"payment.failure",data:f.state.session}),{code:"CONFLICT"});
     assert.equal((await f.history())[0].status,"pending");
     assert.equal(f.state.creates,1);
 });
@@ -259,4 +262,46 @@ test("checkout winning an edit race preserves its amount; terminal attempts keep
     await assert.rejects(f.start(),{code:"CONFLICT"});
     assert.equal((await f.run("saveOrder",{orderId:f.orderId,input:{...input,copies:3}})).totalCentavos,13500);
     assert.equal((await f.history())[0].amountCentavos,9000);
+});
+
+test("webhook HTTP authentication requires exactly one matching callback token",async t=>{
+    const f=await fixture(t);
+    await f.start();
+    const event=f.completed();
+    const [token]=f.callbackHeaders["x-callback-token"];
+    const app=express();
+    app.use(express.json());
+    app.use("/api",ordersRouter({db:f.db,payments:f.payments,
+        identify:(_req,res)=>res.sendStatus(401),sameOrigin:(_req,res)=>res.sendStatus(403)}));
+    const server=app.listen(0,"127.0.0.1");
+    await once(server,"listening");
+    t.after(()=>new Promise(resolve=>server.close(resolve)));
+    function notify(headers,body=event) {
+        return new Promise((resolve,reject)=>{
+            const req=httpRequest({host:"127.0.0.1",port:server.address().port,method:"POST",
+                path:"/api/payments/webhook",headers:{"content-type":"application/json",...headers}},res=>{
+                res.resume();
+                res.once("end",()=>resolve(res.statusCode));
+            });
+            req.once("error",reject);
+            req.end(JSON.stringify(body));
+        });
+    }
+    for(const headers of [{},{authorization:token},{"x-callback-token":"wrong"},{"x-callback-token":[token,token]},
+        {"x-callback-token":[token,"wrong"]},{"x-callback-token":token+","+token}])
+        assert.equal(await notify(headers),401);
+    for(const [type,status] of [["completed","COMPLETED"],["expired","EXPIRED"]]){
+        const dummy={...event,event:"payment_session."+type,data:{...event.data,status,reference_id:randomUUID()}};
+        assert.equal(await notify({"X-Callback-Token":token},dummy),404);
+    }
+    assert.equal((await f.history())[0].status,"pending");
+    assert.equal((await f.run("getOrder",{orderId:f.orderId})).status,"awaiting_payment");
+    assert.equal(await notify({"X-Callback-Token":token}),204);
+    assert.equal((await f.history())[0].status,"paid"); // Matched mock session and full mock capture.
+});
+
+test("missing configuration disables settlement even with a configured provider or token alone",async t=>{
+    const f=await fixture(t);
+    for(const settings of [{provider:f.provider},{provider:f.provider,webhookToken:"  "},{webhookToken:randomUUID()}])
+        await assert.rejects(paymentService({db:f.db,...settings}).webhook(f.callbackHeaders,{}),{code:"UNAVAILABLE"});
 });
