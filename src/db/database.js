@@ -1,6 +1,7 @@
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { Worker } from "node:worker_threads";
+import { isOperationsAction, runOperations } from "../operations/store.js";
 
 export function loadEnvironment() {
     try {
@@ -56,7 +57,7 @@ export async function openDatabase({ dbPath = process.env.DB_PATH || "data/print
         exited.resolve();
     });
 
-    function send(operation) {
+    function send(operation, input) {
         const id = ++nextId;
         const request = Promise.withResolvers();
         request.timer = setTimeout(() => {
@@ -64,7 +65,7 @@ export async function openDatabase({ dbPath = process.env.DB_PATH || "data/print
             void worker.terminate();
         }, timeoutMs);
         pending.set(id, request);
-        worker.postMessage({ id, operation });
+        worker.postMessage({ id, operation, input });
         return request.promise;
     }
 
@@ -78,13 +79,13 @@ export async function openDatabase({ dbPath = process.env.DB_PATH || "data/print
         clearTimeout(startupTimer);
     }
     return {
-        async execute(operation) {
+        async execute(operation, input) {
             if (failure) throw failure;
             if (closing) throw databaseError("WORKER_CLOSED", "Database worker is closing.");
-            if (operation !== "initialize" && operation !== "counts") {
+            if (operation !== "initialize" && operation !== "counts" && !isOperationsAction(operation)) {
                 throw databaseError("UNKNOWN_OPERATION", "Unknown database operation.");
             }
-            return send(operation);
+            return send(operation, input);
         },
         close() {
             closing ??= (async () => {
