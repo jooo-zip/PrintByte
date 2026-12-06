@@ -1,0 +1,43 @@
+﻿
+> printbyte@1.0.0 test
+> node --test
+
+Γ£ö normal startup reads local env, seeds before listening and preserves sanitized HTTP behavior (13183.1611ms)
+Γ£ö Rejects empty claim code (1.8436ms)
+Γ£ö Rejects short claim code (0.4195ms)
+Γ£ö Rejects uppercase claim code (0.5574ms)
+Γ£ö Rejects invalid hexadecimal characters (2.0779ms)
+Γ£ö Accepts valid claim code format (0.4151ms)
+Γ£ö Rejects excessively long claim code (0.4115ms)
+Γ£ö schema has five STRICT tables, normalized unique accounts and UTC dates (6.5483ms)
+Γ£ö rate shapes, NULL fields, uniqueness even when inactive and safe money (4.1778ms)
+Γ£ö bound filenames round-trip literally, with limits, snapshots and customer ownership (6.9879ms)
+Γ£ö attempt history allows terminal retries, blocks pending/paid overlap and enforces terms (4.9172ms)
+Γ£ö claim states, chronology, session FK, expiry format and JSON shape are checked (4.2772ms)
+Γ£ö initialization rolls back schema and earlier inserts if a later seed write fails (9214.4121ms)
+Γ£ö worker startup errors reject, closed handles reject, and close can be repeated (225.9326ms)
+Γ£ö timeout rejects all queued calls and stops accepting writes (255.3597ms)
+Γ£ö paid FIFO, one-step transitions, customer visibility and single atomic consumption (24.5343ms)
+Γ£ö Manila boundaries, paid provenance and safe CSV (18.9716ms)
+Γ£ö QR sends only opaque data and handles PNG, timeout, wrong payload and refusal (51.6579ms)
+Γ£ö isolated HTTP staff creation, bcrypt, deactivation, owner gate and text fallback (566.6882ms)
+Γ£ö public worker dispatch reaches paid queue on disposable database (177.1254ms)
+Γ£ö Failed claim keeps order ready and reused code is rejected (8.1608ms)
+Γ£ö Filters mixed stages correctly (3.5388ms)
+Γ£ö Preserves FIFO order for equal-time jobs (0.3129ms)
+Γ£ö Returns all stages (0.2463ms)
+Γ£ö Returns empty array when no stage matches (1.6435ms)
+Γ£ö Does not modify original input (0.7415ms)
+Γ£ö concurrent initializers seed once, return actual counts and preserve later edits (18412.0603ms)
+Γ£ö unknown or incomplete schema is reported and its contents survive (168.8703ms)
+Γ£ö missing, placeholder, unsafe and reused credentials reject fresh seeding without partial data (2364.6989ms)
+Γ£ö two fresh databases accept the same role passwords across a session-secret change (19647.8191ms)
+Γ£ö a populated database reopens without demo credentials and preserves prior hashes and records (8926.053ms)
+Γä╣ tests 31
+Γä╣ suites 0
+Γä╣ pass 31
+Γä╣ fail 0
+Γä╣ cancelled 0
+Γä╣ skipped 0
+Γä╣ todo 0
+Γä╣ duration_ms 49907.247
