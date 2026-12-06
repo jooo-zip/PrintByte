@@ -36,18 +36,27 @@ async function fixture(t) {
     const run=(name,args={})=>db.execute(name,{actorId:1,...args});
     const order=await run("saveOrder",{input});
     const orderId=order.id;
-    const state={creates:0,session:null,payment:null};
+    const state={creates:0,cancels:0,session:null,payment:null};
     const fakeKey="xnd_development_"+randomUUID();
-    const provider=paymentSessions({merchantId:"fixture",channel:"FIXTURE",testKey:fakeKey,transport:async(url,options)=>{
+    const provider=paymentSessions({merchantId:"fixture",testKey:fakeKey,transport:async(url,options)=>{
         assert.equal(options.headers.Authorization,"Basic "+Buffer.from(fakeKey+":").toString("base64"));
         assert.equal(options.redirect,"error");
         assert.ok(options.signal instanceof AbortSignal);
+        if(url.endsWith("/cancel")){
+            assert.equal(url,"https://api.xendit.co/sessions/"+state.session.payment_session_id+"/cancel");
+            assert.equal(options.method,"POST");
+            assert.equal(options.body,undefined);
+            state.cancels++;
+            state.session.status="CANCELED";
+            if(state.cancelTimeout) throw new Error("simulated lost cancellation response");
+            return Response.json(state.session);
+        }
         if(options.method==="POST"){
             assert.equal(url,"https://api.xendit.co/sessions");
             state.creates++;
             const body=JSON.parse(options.body);
             assert.deepEqual(body,{reference_id:body.reference_id,session_type:"PAY",mode:"PAYMENT_LINK",amount:90,currency:"PHP",
-                country:"PH",capture_method:"AUTOMATIC",allow_save_payment_method:"DISABLED",allowed_payment_channels:["FIXTURE"]});
+                country:"PH",capture_method:"AUTOMATIC",allow_save_payment_method:"DISABLED",allowed_payment_channels:["GCASH"]});
             state.session={...body,business_id:"fixture",payment_session_id:"ps-"+randomUUID(),status:"ACTIVE",
                 payment_link_url:"https://checkout-staging.xendit.co/fixture"};
             if(state.timeout) throw new Error("simulated timeout after create");
@@ -68,7 +77,7 @@ async function fixture(t) {
     function completed(){
         const capture_timestamp=new Date().toISOString();
         Object.assign(state.session,{status:"COMPLETED",payment_id:"py-fixture"});
-        state.payment={payment_id:"py-fixture",business_id:"fixture",request_amount:90,currency:"PHP",status:"SUCCEEDED",
+        state.payment={payment_id:"py-fixture",business_id:"fixture",request_amount:90,currency:"PHP",channel_code:"GCASH",status:"SUCCEEDED",
             captures:[{capture_amount:90,capture_id:"cap-fixture",capture_timestamp}]};
         return {event:"payment_session.completed",business_id:"fixture",data:{...state.session}};
     }
@@ -174,10 +183,12 @@ test("webhook rejects invalid evidence, rolls back both writes, settles once at 
     await assert.rejects(f.payments.webhook({},event),{code:"UNAUTHORIZED"});
     for(const patch of [{amount:89},{currency:"USD"},{business_id:"foreign"},{payment_session_id:"other"},{payment_id:"other"}])
         await assert.rejects(f.payments.webhook(f.callbackHeaders,{...event,data:{...event.data,...patch}}),{code:"CONFLICT"});
-    for(const patch of [{request_amount:91},{currency:"USD"},{business_id:"foreign"},{status:"FAILED"},{captures:[]}]){
+    for(const patch of [{request_amount:91},{currency:"USD"},{business_id:"foreign"},{channel_code:"CARDS"},
+        {channel_code:undefined},{status:"FAILED"},{captures:[]}]){
         const original=f.state.payment;
         f.state.payment={...original,...patch};
         await assert.rejects(webhook(),{code:"CONFLICT"});
+        assert.equal((await f.history())[0].status,"pending");
         f.state.payment=original;
     }
     const capture=f.state.payment.captures[0];
@@ -196,6 +207,7 @@ test("webhook rejects invalid evidence, rolls back both writes, settles once at 
     assert.equal(payment.paidAt,order.paidAt);
     assert.equal(payment.source,"provider");
     assert.equal(f.state.creates,1);
+    assert.equal((await f.history()).length,1);
     assert.deepEqual(Object.keys((await f.run("listPayments",{orderId:f.orderId,actorId:3}))[0]).sort(),["amountCentavos","source","status"]);
     await assert.rejects(f.start(),{code:"CONFLICT"});
 });
@@ -225,6 +237,10 @@ test("isolated HTTP routes enforce input, identity, ownership and checkout respo
     const [summary]=await (await request(path)).json();
     assert.equal(summary.status,"pending");
     assert.equal(summary.checkoutUrl,undefined);
+    assert.equal((await request(path+"/cancel","POST",{})).status,400);
+    const cancelled=await request(path+"/cancel","POST",{attemptRef:summary.attemptRef});
+    assert.equal(cancelled.status,200);
+    assert.equal((await cancelled.json()).status,"cancelled");
     actorId=2;assert.equal((await request(path)).status,404);
     actorId=3;assert.equal((await request("orders","POST",input)).status,403);
     actorId=undefined;assert.equal((await request("orders")).status,401);
@@ -304,4 +320,57 @@ test("missing configuration disables settlement even with a configured provider 
     const f=await fixture(t);
     for(const settings of [{provider:f.provider},{provider:f.provider,webhookToken:"  "},{webhookToken:randomUUID()}])
         await assert.rejects(paymentService({db:f.db,...settings}).webhook(f.callbackHeaders,{}),{code:"UNAVAILABLE"});
+});
+
+test("private runtime business ID pins session identity and staging checkout hostname is accepted",async t=>{
+    // This node:test file runs in its own process. Use only a generated configuration value.
+    const name="XENDIT_BUSINESS_ID", trusted=randomUUID();
+    process.env[name]=trusted;
+    try {
+        const config={testKey:"xnd_development_"+randomUUID(),transport:async()=>{throw Error("unexpected request");}};
+        assert.equal(paymentSessions(config).merchantId,trusted);
+        delete process.env[name];
+        assert.throws(()=>paymentSessions(config),{code:"UNAVAILABLE"});
+        assert.throws(()=>paymentSessions({...config,merchantId:"  "}),{code:"UNAVAILABLE"});
+    } finally {delete process.env[name];}
+    const f=await fixture(t);
+    const created=await f.start();
+    assert.equal(new URL(created.body.checkoutUrl).hostname,"checkout-staging.xendit.co");
+    f.state.session.business_id="other";
+    await assert.rejects(f.start(),{code:"CONFLICT"});
+    assert.equal((await f.history())[0].status,"pending");
+});
+
+test("cancellation requires the owning customer, exact attempt and active unpaid matching session",async t=>{
+    const f=await fixture(t);
+    const {body:{attemptRef}}=await f.start();
+    const cancel=(actorId=1,ref=attemptRef)=>f.payments.cancelCheckout(actorId,f.orderId,ref);
+    await assert.rejects(cancel(2),{code:"MISSING"});
+    await assert.rejects(cancel(3),{code:"FORBIDDEN"});
+    await assert.rejects(cancel(1,"stale"),{code:"CONFLICT"});
+    const original={...f.state.session};
+    for(const patch of [{status:"COMPLETED"},{payment_id:"payment-fixture"},{business_id:"other"},{amount:91}]){
+        f.state.session={...original,...patch};
+        await assert.rejects(cancel(),{code:"CONFLICT"});
+    }
+    assert.equal(f.state.cancels,0);
+    f.state.session=original;
+    assert.deepEqual(await cancel(),{attemptRef,status:"cancelled"});
+    await assert.rejects(cancel(),{code:"CONFLICT"});
+    assert.equal(f.state.cancels,1);
+    assert.equal((await f.run("getOrder",{orderId:f.orderId})).status,"awaiting_payment");
+    assert.equal((await f.start()).code,201);
+    await assert.rejects(cancel(),{code:"CONFLICT"});
+    assert.equal(f.state.cancels,1);
+});
+
+test("ambiguous cancellation keeps the reservation until provider reconciliation",async t=>{
+    const f=await fixture(t);
+    const {body:{attemptRef}}=await f.start();
+    f.state.cancelTimeout=true;
+    await assert.rejects(f.payments.cancelCheckout(1,f.orderId,attemptRef),{code:"UNAVAILABLE"});
+    assert.equal((await f.history())[0].status,"pending");
+    await assert.rejects(f.start(),{code:"CONFLICT"});
+    assert.equal((await f.history())[0].status,"cancelled");
+    assert.equal(f.state.creates,1);
 });

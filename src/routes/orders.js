@@ -23,6 +23,11 @@ export function ordersRouter({db,identify,sameOrigin,payments=paymentService({db
                 const result=await payments.checkout(actorId,args.orderId);
                 return res.status(result.code).json(result.body);
             }
+            if (operation==="cancelCheckout") {
+                requireValue(req.body && Object.keys(req.body).length===1 && typeof req.body.attemptRef==="string" &&
+                    req.body.attemptRef.length>0,"INVALID","Supply the checkout attempt reference.");
+                return res.json(await payments.cancelCheckout(actorId,args.orderId,req.body.attemptRef));
+            }
             const result=await db.execute(operation,args);
             if (code===204) return res.status(code).end();
             res.status(code).json(result);
@@ -39,6 +44,7 @@ export function ordersRouter({db,identify,sameOrigin,payments=paymentService({db
     route("post","/orders/:id/cancel","cancelOrder");
     route("get","/orders/:id/payments","listPayments");
     route("post","/orders/:id/payments","checkout");
+    route("post","/orders/:id/payments/cancel","cancelCheckout");
     router.post("/payments/webhook",async(req,res)=>{
         await payments.webhook(req.headersDistinct,req.body);
         res.status(204).end();

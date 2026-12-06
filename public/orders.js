@@ -58,6 +58,14 @@ async function refresh(){
             action("Cancel order",async()=>{if(confirm("Cancel this order?")){await api(path+"/cancel","POST");reset();await refresh();}});
             if(o.paymentStatus==="unpaid") action("Delete",async()=>{if(confirm("Delete this order?")){await api(path,"DELETE");reset();await refresh();}});
         }
+        if(o.paymentStatus==="pending") action("Cancel checkout",async()=>{
+            const attempts=await api(path+"/payments");
+            const pending=attempts.find(attempt=>attempt.status==="pending");
+            if(pending && confirm("Cancel the pending checkout for this order?")){
+                await api(path+"/payments/cancel","POST",{attemptRef:pending.attemptRef});
+            }
+            await refresh();
+        });
         action(o.paymentStatus==="pending"?"Resume checkout":"Start test checkout",async()=>{
             const result=await api(path+"/payments","POST");
             location.assign(result.checkoutUrl);

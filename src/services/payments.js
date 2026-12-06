@@ -22,7 +22,7 @@ export function paymentService({db,provider,limits,webhookToken}) {
             matches(typeof s.payment_id==="string" && s.payment_id.length);
             const pay=await provider.payment(s.payment_id);
             matches(pay.payment_id===s.payment_id && pay.business_id===provider.merchantId &&
-                pay.status==="SUCCEEDED" && pay.currency==="PHP" && centavos(pay.request_amount)===p.amount_centavos &&
+                pay.status==="SUCCEEDED" && pay.channel_code==="GCASH" && pay.currency==="PHP" && centavos(pay.request_amount)===p.amount_centavos &&
                 Array.isArray(pay.captures) && pay.captures.length);
             const captures=new Set();
             let total=0,latest=-Infinity;
@@ -58,6 +58,18 @@ export function paymentService({db,provider,limits,webhookToken}) {
                 ["checkout-staging.xendit.co","dev.xen.to"].includes(url.hostname));
             await run("recordSession",{ref:p.attempt_ref,sessionId:s.payment_session_id,url:url.href});
             return {code:fresh?201:200,body:{attemptRef:p.attempt_ref,status:"pending",checkoutUrl:url.href}};
+        },
+        async cancelCheckout(actorId,orderId,attemptRef) {
+            requireValue(provider,"UNAVAILABLE","Online checkout is disabled.");
+            const p=await run("pendingCheckout",{actorId,orderId,attemptRef});
+            const current=await provider.session(p.provider_ref);
+            matchSession(current,p,p.provider_ref);
+            matches(current.status==="ACTIVE" && !current.payment_id);
+            const cancelled=await provider.cancel(p.provider_ref);
+            matchSession(cancelled,p,p.provider_ref);
+            matches(cancelled.status==="CANCELED" && !cancelled.payment_id);
+            await reconcile(p,cancelled);
+            return {attemptRef,status:"cancelled"};
         },
         async webhook(headers,event) {
             requireValue(provider && expectedToken,"UNAVAILABLE","Inbound settlement is disabled.");

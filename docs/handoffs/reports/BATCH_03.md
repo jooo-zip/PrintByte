@@ -4,6 +4,29 @@
 
 **VERIFIED locally.** On `feature/orders-payments`, base `e88feff55dd7fee20340e89187520751699ff3e4`, the database worker, feature router and mocked payment flow pass the isolated test suite. The public app serves the standalone Orders page. Final authenticated integration and actual Test Mode acceptance remain **BLOCKED**. This report records local evidence, not a student commit, provider receipt or deployment.
 
+## Provider sandbox follow-up — 6 December 2026
+
+**VERIFIED manually by Joseph in Xendit Test Mode.** These observations came from sessions created outside the PrintByte application database. The earlier implementation, diagnostic and test records below retain their original scope and counts.
+
+| Scenario | Joseph’s observation |
+|---|---|
+| Account and channel | The replacement development key authenticated (HTTP 200). The old key was revoked. Philippine GCash one-time payments were activated in Test Mode. |
+| Successful checkout | `POST /sessions` returned 201, ACTIVE, PHP 90.00. Hosted checkout displayed PrintByte, PHP 90.00 and GCash. The eWallet simulator completed the payment. |
+| Capture verification | Independent session and payment GETs both returned 200. The session was COMPLETED and the payment SUCCEEDED on GCASH. Requested and captured amounts were both PHP 90.00. The reference, business identity across responses, and payment identifiers matched. Capture timestamp: `2026-12-06T14:56:25.705Z`. Joseph verified this sandbox capture. |
+| Correlated Render notification | At `2026-12-06T14:56:26.272Z` the diagnostic received a new `payment_session.completed` POST, verified the callback token, observed no Authorization header and returned 204. This was 567 ms after capture. The log contains no transaction identifier, so attribution to this specific payment remains unconfirmed. |
+| Separate unpaid cancellation | Create returned 201 ACTIVE, cancel returned 200 CANCELED and subsequent retrieval returned 200 CANCELED with no payment ID. Joseph verified provider-side cancellation. |
+| Separate natural expiration | Creation returned 201 ACTIVE. Retrieval returned 200 EXPIRED with no payment ID. Trusted Business ID matched. An authenticated expiration POST returned 204 at 2026-12-06T15:12:03.673Z, approximately 13.6 seconds after scheduled expiry. The sanitized log supports timing correlation only. |
+
+**Evidence boundaries.** Earlier dashboard samples produced four completed and one expired notification. The newly observed completion is recorded separately. The diagnostic utility’s 12 local tests and PrintByte’s earlier 27- and 29-test runs are historical. PrintByte’s automated settlement, rollback and replay tests used mocked provider responses. No tests were executed again for this documentation update.
+
+**Implementation review at `d5cf11d`.** The create/retrieve status codes, PHP 90.00 conversion from 9,000 centavos, session/payment states and full-capture calculation agree with the reported success path. The adapter restricts checkout to the configured channel, but reconciliation does not explicitly compare the retrieved payment’s channel code to GCASH. The actual checkout hostname was not supplied for comparison with the URL allowlist. The adapter exposes create and retrieval methods; the separate provider cancellation request is not implemented as an application operation. Reconciliation does recognize CANCELED with an absent payment ID and can release a matching pending attempt on resume. Business-ID consistency across provider responses is evidence of agreement; the application still requires a merchant ID established from a separately trusted account source. [Adapter](../../../src/services/xendit.js) · [Payment checks](../../../src/services/payments.js) · [Database settlement](../../../src/db/payment-operations.js)
+
+**Implementation update - December 6, 2026.** Explicit GCASH channel validation, private XENDIT_BUSINESS_ID configuration, and provider checkout cancellation were implemented. The observed checkout-staging.xendit.co hostname is accepted by the adapter's tested allowlist.
+
+**Automated verification.** Joseph ran npm test: 32 tests passed, zero failed, zero skipped, in 31.44 seconds. Git diff check reported no whitespace errors. Temporary diagnostic webhook URLs were removed and the Render diagnostic service was suspended.
+
+**NOT TESTED in the integrated application.** Customer authentication, application-linked checkout and settlement, and integrated duplicate delivery remain pending. Actual declined payment remains covered by mocked testing only. Effective account limits remain unverified. R07 remains open until the required integration tests pass.
+
 ## Changed files and request flow
 
 | Files | Change and responsibility |

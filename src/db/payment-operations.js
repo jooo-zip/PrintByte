@@ -3,6 +3,14 @@ import {actor,visibleOrder} from "./order-operations.js";
 import {requireValue,validInteger} from "../services/pricing.js";
 
 export const paymentOperations = {
+    pendingCheckout(db,{actorId,orderId,attemptRef}) {
+        const order=visibleOrder(db,actor(db,actorId,"customer"),orderId);
+        requireValue(order.status==="awaiting_payment","CONFLICT","Order is not awaiting payment.");
+        const attempt=db.prepare(`SELECT * FROM payments WHERE order_id=? AND attempt_ref=? AND source='provider'
+            AND status='pending' AND provider_ref IS NOT NULL`).get(orderId,attemptRef);
+        requireValue(attempt,"CONFLICT","No matching pending checkout. Refresh payment status.");
+        return attempt;
+    },
     listPayments(db,{actorId,orderId}) {
         const user = actor(db,actorId);
         visibleOrder(db,user,orderId);
