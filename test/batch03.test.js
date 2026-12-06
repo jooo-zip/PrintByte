@@ -1,0 +1,262 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {mkdtemp,readFile,rm} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import path from "node:path";
+import {randomUUID} from "node:crypto";
+import {once} from "node:events";
+import {DatabaseSync} from "node:sqlite";
+import express from "express";
+import foundationApp from "../src/app.js";
+import {openDatabase} from "../src/db/database.js";
+import {paymentService} from "../src/services/payments.js";
+import {paymentSessions,centavos} from "../src/services/xendit.js";
+import {ordersRouter} from "../src/routes/orders.js";
+
+const specs={paperSize:"a4",colorMode:"bw",bindingType:"soft",pages:10,copies:2};
+const input={...specs,filename:" Sample.pdf "};
+const schema=await readFile(new URL("../src/db/schema.sql",import.meta.url),"utf8");
+async function fixture(t) {
+    const dir=await mkdtemp(path.join(tmpdir(),"printbyte-orders-"));
+    const dbPath=path.join(dir,"fixture.sqlite");
+    const sql=new DatabaseSync(dbPath);
+    sql.exec(schema);
+    const now=new Date().toISOString();
+    const insertUser=sql.prepare("INSERT INTO users(name,email,role,password_hash,created_at) VALUES('Fixture',?,?,?,?)");
+    ["customer","customer","staff","owner"].forEach((role,i)=>insertUser.run(i+"@example.invalid",role,"x".repeat(60),now));
+    const rate=sql.prepare("INSERT INTO pricing_rates(kind,paper_size,color_mode,binding_type,amount_centavos,updated_at) VALUES(?,?,?,?,?,?)");
+    for(const size of ["a4","short","long"]) {
+        rate.run("paper",size,"bw",null,size==="long"?300:200,now);
+        rate.run("paper",size,"color",null,size==="long"?700:500,now);
+    }
+    for(const [type,fee] of Object.entries({none:0,soft:2500,hard:5000})) rate.run("binding",null,null,type,fee,now);
+    const db=await openDatabase({dbPath});
+    t.after(async()=>{await db.close();sql.close();await rm(dir,{recursive:true,force:true});});
+    const run=(name,args={})=>db.execute(name,{actorId:1,...args});
+    const order=await run("saveOrder",{input});
+    const orderId=order.id;
+    const state={creates:0,session:null,payment:null};
+    const fakeKey="xnd_development_"+randomUUID();
+    const provider=paymentSessions({merchantId:"fixture",channel:"FIXTURE",testKey:fakeKey,transport:async(url,options)=>{
+        assert.equal(options.headers.Authorization,"Basic "+Buffer.from(fakeKey+":").toString("base64"));
+        assert.equal(options.redirect,"error");
+        assert.ok(options.signal instanceof AbortSignal);
+        if(options.method==="POST"){
+            assert.equal(url,"https://api.xendit.co/sessions");
+            state.creates++;
+            const body=JSON.parse(options.body);
+            assert.deepEqual(body,{reference_id:body.reference_id,session_type:"PAY",mode:"PAYMENT_LINK",amount:90,currency:"PHP",
+                country:"PH",capture_method:"AUTOMATIC",allow_save_payment_method:"DISABLED",allowed_payment_channels:["FIXTURE"]});
+            state.session={...body,business_id:"fixture",payment_session_id:"ps-"+randomUUID(),status:"ACTIVE",
+                payment_link_url:"https://checkout-staging.xendit.co/fixture"};
+            if(state.timeout) throw new Error("simulated timeout after create");
+            return Response.json(state.session,{status:state.createStatus ?? 201});
+        }
+        if(url.includes("/v3/payments/")){
+            assert.equal(url,"https://api.xendit.co/v3/payments/"+state.session.payment_id);
+            assert.equal(options.headers["api-version"],"2024-11-11");
+            return Response.json(state.payment);
+        }
+        assert.equal(url,"https://api.xendit.co/sessions/"+state.session.payment_session_id);
+        return Response.json(state.session);
+    }});
+    const limits={min:1,max:10000}; // Fictional transport only.
+    const payments=paymentService({db,provider,limits,authenticate:headers=>headers.fixture===true});
+    function completed(){
+        const capture_timestamp=new Date().toISOString();
+        Object.assign(state.session,{status:"COMPLETED",payment_id:"py-fixture"});
+        state.payment={payment_id:"py-fixture",business_id:"fixture",request_amount:90,currency:"PHP",status:"SUCCEEDED",
+            captures:[{capture_amount:90,capture_id:"cap-fixture",capture_timestamp}]};
+        return {event:"payment_session.completed",business_id:"fixture",data:{...state.session}};
+    }
+    return {db,sql,run,orderId,state,provider,payments,limits,completed,
+        start:()=>payments.checkout(1,orderId),history:()=>run("listPayments",{orderId})};
+}
+
+test("all 18 rates, bounds, exact cents, invalid fields and overflow",async t=>{
+    const {run,sql}=await fixture(t);
+    for(const paperSize of ["a4","short","long"]) for(const colorMode of ["bw","color"])
+        for(const [bindingType,fee] of Object.entries({none:0,soft:2500,hard:5000})){
+            const q=await run("quote",{input:{...specs,paperSize,colorMode,bindingType}});
+            const paper=colorMode==="bw"?(paperSize==="long"?300:200):(paperSize==="long"?700:500);
+            assert.equal(q.totalCentavos,(paper*10+fee)*2);
+        }
+    for(const [pages,copies] of [[1,1],[1000,100]]) assert.equal((await run("quote",{input:{...specs,pages,copies}})).totalCentavos,(200*pages+2500)*copies);
+    for(const bad of [{},{...specs,totalCentavos:1},...[
+        {pages:0},{pages:1001},{copies:0},{copies:101},{copies:1.1},{pages:"1"},{pages:Number.MAX_VALUE},
+        {colorMode:"rgb"},{bindingType:"glue"},{paperSize:"letter"}].map(p=>({...specs,...p}))])
+        await assert.rejects(run("quote",{input:bad}),{code:"INVALID"});
+    for(const filename of [" ","x".repeat(256)]) await assert.rejects(run("saveOrder",{input:{...input,filename}}),{code:"INVALID"});
+    sql.exec("UPDATE pricing_rates SET amount_centavos=9007199254740991 WHERE id=1");
+    await assert.rejects(run("quote",{input:specs}),{code:"INVALID"});
+    sql.exec("UPDATE pricing_rates SET active=0 WHERE id=1");
+    await assert.rejects(run("quote",{input:specs}),{code:"UNAVAILABLE"});
+    assert.equal(centavos(90.01),9001);
+    assert.ok(Number.isNaN(centavos(90.001)));
+});
+
+test("order ownership, snapshots, cancellation, deletion and active actor checks",async t=>{
+    const {run,sql,orderId}=await fixture(t);
+    const order=()=>run("getOrder",{orderId});
+    assert.equal((await order()).filename,"Sample.pdf");
+    await assert.rejects(run("updateRate",{id:1,input:{amountCentavos:300}}),{code:"FORBIDDEN"});
+    await run("updateRate",{actorId:4,id:1,input:{amountCentavos:300}});
+    assert.equal((await order()).totalCentavos,9000);
+    assert.equal((await run("saveOrder",{input,orderId})).totalCentavos,11000);
+    for(const op of ["getOrder","saveOrder","deleteOrder","cancelOrder","listPayments"])
+        await assert.rejects(run(op,{actorId:2,orderId,input}),{code:"MISSING"});
+    for(const actorId of [2,3]) assert.deepEqual(await run("listOrders",{actorId}),[]);
+    assert.equal((await run("listOrders",{actorId:4})).length,1);
+    assert.equal((await run("cancelOrder",{orderId})).status,"cancelled");
+    await assert.rejects(run("saveOrder",{input,orderId}),{code:"CONFLICT"});
+    const fresh=await run("saveOrder",{input});
+    await run("deleteOrder",{orderId:fresh.id});
+    await assert.rejects(run("getOrder",{orderId:fresh.id}),{code:"MISSING"});
+    sql.exec("UPDATE users SET active=0 WHERE id=1");
+    await assert.rejects(order(),{code:"UNAUTHORIZED"});
+});
+
+test("concurrent checkout reserves once, resumes only for owner, protects pending order",async t=>{
+    const f=await fixture(t);
+    const results=await Promise.allSettled([f.start(),f.start()]);
+    assert.ok(results.some(r=>r.value?.code===201));
+    assert.equal(f.state.creates,1);
+    assert.equal((await f.start()).code,200);
+    await assert.rejects(f.payments.checkout(2,f.orderId),{code:"MISSING"});
+    for(const op of ["deleteOrder","cancelOrder","saveOrder"])
+        await assert.rejects(f.run(op,{orderId:f.orderId,input}),{code:"CONFLICT"});
+    assert.equal((await f.history()).length,1);
+    assert.equal(f.state.creates,1);
+});
+
+test("disabled provider, zero and unsupported quotes never reserve",async t=>{
+    const f=await fixture(t);
+    await assert.rejects(paymentService({db:f.db}).checkout(1,f.orderId),{code:"UNAVAILABLE"});
+    await assert.rejects(paymentService({db:f.db}).webhook({},{}),{code:"UNAVAILABLE"});
+    f.limits.max=100;
+    await assert.rejects(f.start(),{code:"INVALID"});
+    f.sql.exec("UPDATE pricing_rates SET amount_centavos=0");
+    assert.equal((await f.run("saveOrder",{orderId:f.orderId,input})).totalCentavos,0);
+    await assert.rejects(f.start(),{code:"INVALID"});
+    assert.deepEqual(await f.history(),[]);
+});
+
+for(const failure of ["timeout","provider error"]) test(failure+" keeps reservation; verified early callback can recover",async t=>{
+    const f=await fixture(t);
+    if(failure==="timeout") f.state.timeout=true;
+    else f.state.createStatus=503;
+    await assert.rejects(f.start(),{code:"UNAVAILABLE"});
+    await assert.rejects(f.start(),{code:"CONFLICT"});
+    assert.equal(f.state.creates,1);
+    await f.payments.webhook({fixture:true},f.completed());
+    assert.equal((await f.history())[0].status,"paid");
+});
+
+for(const terminal of ["EXPIRED","CANCELED"]) test(terminal+" releases only verified terminal attempt and retains history",async t=>{
+    const f=await fixture(t);
+    await f.start();
+    f.state.session.status=terminal;
+    if(terminal==="EXPIRED") await f.payments.webhook({fixture:true},{event:"payment_session.expired",business_id:"fixture",data:f.state.session});
+    else await assert.rejects(f.start(),{code:"CONFLICT"});
+    assert.equal((await f.history())[0].status,terminal==="EXPIRED"?"failed":"cancelled");
+    await assert.rejects(f.run("deleteOrder",{orderId:f.orderId}),{code:"CONFLICT"});
+    assert.equal((await f.start()).code,201);
+    assert.equal((await f.history()).length,2);
+});
+
+test("webhook rejects invalid evidence, rolls back both writes, settles once at capture time",async t=>{
+    const f=await fixture(t);
+    await f.start();
+    const event=f.completed(), webhook=()=>f.payments.webhook({fixture:true},event);
+    await assert.rejects(f.payments.webhook({},event),{code:"UNAUTHORIZED"});
+    for(const patch of [{amount:89},{currency:"USD"},{business_id:"foreign"},{payment_session_id:"other"},{payment_id:"other"}])
+        await assert.rejects(f.payments.webhook({fixture:true},{...event,data:{...event.data,...patch}}),{code:"CONFLICT"});
+    for(const patch of [{request_amount:91},{currency:"USD"},{business_id:"foreign"},{status:"FAILED"},{captures:[]}]){
+        const original=f.state.payment;
+        f.state.payment={...original,...patch};
+        await assert.rejects(webhook(),{code:"CONFLICT"});
+        f.state.payment=original;
+    }
+    const capture=f.state.payment.captures[0];
+    capture.capture_amount=89;
+    await assert.rejects(webhook(),{code:"CONFLICT"});
+    capture.capture_amount=90;
+    f.sql.exec("CREATE TRIGGER fail_queue BEFORE UPDATE ON job_orders BEGIN SELECT RAISE(ABORT,'fixture'); END");
+    await assert.rejects(webhook());
+    assert.equal((await f.history())[0].status,"pending");
+    f.sql.exec("DROP TRIGGER fail_queue");
+    await Promise.all([webhook(),webhook()]);
+    const order=await f.run("getOrder",{orderId:f.orderId});
+    assert.equal(order.status,"queued");
+    assert.equal(order.paidAt,capture.capture_timestamp);
+    const [payment]=await f.history();
+    assert.equal(payment.paidAt,order.paidAt);
+    assert.equal(payment.source,"provider");
+    assert.equal(f.state.creates,1);
+    assert.deepEqual(Object.keys((await f.run("listPayments",{orderId:f.orderId,actorId:3}))[0]).sort(),["amountCentavos","source","status"]);
+    await assert.rejects(f.start(),{code:"CONFLICT"});
+});
+
+test("isolated HTTP routes enforce input, identity, ownership and checkout response codes",async t=>{
+    const f=await fixture(t);
+    let actorId=1;
+    const app=express();
+    app.use(express.json());
+    app.use("/api",ordersRouter({db:f.db,payments:f.payments,
+        identify:(req,res,next)=>{req.user={id:actorId};next();},
+        sameOrigin:(req,res,next)=>req.headers.origin==="https://fixture.invalid"?next():res.sendStatus(403)}));
+    const server=app.listen(0,"127.0.0.1");
+    await once(server,"listening");
+    t.after(()=>new Promise(resolve=>server.close(resolve)));
+    const base="http://127.0.0.1:"+server.address().port+"/api/";
+    const request=(path,method="GET",body)=>fetch(base+path,{method,headers:{origin:"https://fixture.invalid","content-type":"application/json"},body:body&&JSON.stringify(body)});
+    assert.equal((await request("orders","POST",input)).status,201);
+    assert.equal((await request("pricing/quote","POST",specs)).status,200);
+    assert.equal((await request("orders","POST",{...input,customerId:4})).status,400);
+    assert.equal((await request("orders/invalid")).status,400);
+    assert.equal((await fetch(base+"orders",{method:"POST"})).status,403);
+    const path="orders/"+f.orderId+"/payments";
+    assert.equal((await request(path,"POST",{amount:1})).status,400);
+    assert.equal((await request(path,"POST")).status,201);
+    assert.equal((await request(path,"POST")).status,200);
+    const [summary]=await (await request(path)).json();
+    assert.equal(summary.status,"pending");
+    assert.equal(summary.checkoutUrl,undefined);
+    actorId=2;assert.equal((await request(path)).status,404);
+    actorId=3;assert.equal((await request("orders","POST",input)).status,403);
+    actorId=undefined;assert.equal((await request("orders")).status,401);
+});
+
+test("standalone assets are served while feature and webhook routes stay unmounted",async t=>{
+    const server=foundationApp.listen(0,"127.0.0.1");
+    await once(server,"listening");
+    t.after(()=>new Promise(resolve=>server.close(resolve)));
+    const base="http://127.0.0.1:"+server.address().port;
+    for(const asset of ["/orders.html","/orders.js","/orders.css"])
+        assert.equal((await fetch(base+asset)).status,200);
+    assert.equal((await fetch(base+"/api/orders")).status,404);
+    assert.equal((await fetch(base+"/api/payments/webhook",{method:"POST"})).status,404);
+});
+
+test("invalid key configuration, unsafe checkout URL and unsuccessful payment try fail closed",async t=>{
+    assert.throws(()=>paymentSessions({testKey:"fixture",merchantId:"fixture",channel:"FIXTURE",transport:fetch}),{code:"UNAVAILABLE"});
+    const f=await fixture(t);
+    const original=f.provider.create;
+    f.provider.create=async attempt=>({...await original(attempt),payment_link_url:"https://example.invalid/"});
+    await assert.rejects(f.start(),{code:"CONFLICT"});
+    await assert.rejects(f.start(),{code:"CONFLICT"});
+    await assert.rejects(f.payments.webhook({fixture:true},{business_id:"fixture",event:"payment.failure",data:f.state.session}),{code:"CONFLICT"});
+    assert.equal((await f.history())[0].status,"pending");
+    assert.equal(f.state.creates,1);
+});
+
+test("checkout winning an edit race preserves its amount; terminal attempts keep original terms",async t=>{
+    const f=await fixture(t);
+    const [checkout,edit]=await Promise.allSettled([f.start(),f.run("saveOrder",{orderId:f.orderId,input:{...input,copies:3}})]);
+    assert.equal(checkout.value.code,201);
+    assert.equal(edit.reason.code,"CONFLICT");
+    f.state.session.status="CANCELED";
+    await assert.rejects(f.start(),{code:"CONFLICT"});
+    assert.equal((await f.run("saveOrder",{orderId:f.orderId,input:{...input,copies:3}})).totalCentavos,13500);
+    assert.equal((await f.history())[0].amountCentavos,9000);
+});
