@@ -65,6 +65,9 @@ app.get("/api/health", (req, res) => {
     });
 });
 
+// The server configures this router after opening the worker.
+app.use("/api/auth", (req, res, next) => req.app.locals.authRouter(req, res, next));
+
 // Handle undefined routes
 app.use((req, res) => {
     res.status(404).json({
