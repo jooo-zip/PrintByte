@@ -1,4 +1,5 @@
 import { once } from "node:events";
+import { createAuthRouter } from "./routes/auth.js";
 import { initializeDatabase, loadEnvironment, openDatabase } from "./db/database.js";
 
 export async function startServer() {
@@ -12,6 +13,10 @@ export async function startServer() {
     try {
         const { seedStatus } = await initializeDatabase(db);
         app.locals.db = db;
+        app.locals.authRouter = createAuthRouter({
+            db, secret: process.env.SESSION_SECRET, secure: process.env.NODE_ENV === "production",
+            appUrl: process.env.APP_URL || "http://localhost:" + (process.env.PORT || 3000)
+        });
         server = app.listen(Number(process.env.PORT || 3000), "0.0.0.0");
         await once(server, "listening");
         console.log("PrintByte listening on port", server.address().port, "| demo seed:", seedStatus);

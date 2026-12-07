@@ -25,7 +25,7 @@ test("normal startup reads local env, seeds before listening and preserves sanit
         }
         await rm(directory,{ recursive:true,force:true });
     });
-    const credentials = demoKeys.map(key => key + "=" + randomBytes(24).toString("hex"));
+    const credentials = [...demoKeys, "SESSION_SECRET"].map(key => key + "=" + randomBytes(24).toString("hex"));
     await writeFile(".env", ["PORT=0","DB_PATH=fixture.sqlite",...credentials].join("\n"));
     const logs = [];
     t.mock.method(console,"log",(...parts) => logs.push(parts.join(" ")));
@@ -38,6 +38,8 @@ test("normal startup reads local env, seeds before listening and preserves sanit
         const base = "http://127.0.0.1:" + server.address().port;
         const home = await fetch(base + "/");
         assert.equal(home.status,200);
+        const signedOut = await fetch(base + "/api/auth/me");
+        assert.equal(signedOut.status,401);
         assert.equal((await home.json()).system,"PrintByte");
         assert.equal(home.headers.get("x-content-type-options"),"nosniff");
         const health = await fetch(base + "/api/health?opaque=AUDIT_MARKER");

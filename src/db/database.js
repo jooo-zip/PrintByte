@@ -2,6 +2,7 @@ import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { Worker } from "node:worker_threads";
 import { isOperationsAction, runOperations } from "../operations/store.js";
+import { authOperations } from "./auth-operations.js";
 
 export function loadEnvironment() {
     try {
@@ -82,7 +83,10 @@ export async function openDatabase({ dbPath = process.env.DB_PATH || "data/print
         async execute(operation, input) {
             if (failure) throw failure;
             if (closing) throw databaseError("WORKER_CLOSED", "Database worker is closing.");
-            if (operation !== "initialize" && operation !== "counts" && !isOperationsAction(operation)) {
+            if (operation !== "initialize" &&
+                operation !== "counts" &&
+                !isOperationsAction(operation) &&
+                !Object.hasOwn(authOperations, operation)) {
                 throw databaseError("UNKNOWN_OPERATION", "Unknown database operation.");
             }
             return send(operation, input);

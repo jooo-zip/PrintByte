@@ -3,6 +3,7 @@ import { DatabaseSync } from "node:sqlite";
 import { isMainThread, parentPort, workerData } from "node:worker_threads";
 import { insertSamples } from "./seed.js";
 import { isOperationsAction, runOperations } from "../operations/store.js";
+import { authOperations } from "./auth-operations.js";
 
 const schema = await readFile(new URL("./schema.sql", import.meta.url), "utf8");
 
@@ -67,8 +68,13 @@ function serveWorker(connection) {
                 case "counts": result = counts(connection); break;
                 case "close": connection.close(); break;
                 default:
-                    if (!isOperationsAction(operation)) throw condition("UNKNOWN_OPERATION", "Unknown database operation.");
-                    result = runOperations(connection, operation, input);
+                    if (Object.hasOwn(authOperations, operation)) {
+                        result = authOperations[operation](connection, input);
+                    } else if (isOperationsAction(operation)) {
+                        result = runOperations(connection, operation, input);
+                    } else {
+                        throw condition("UNKNOWN_OPERATION", "Unknown database operation.");
+                    }
             }
             parentPort.postMessage({ id, result });
             if (operation === "close") parentPort.close();
