@@ -1,5 +1,6 @@
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
+import { isFeatureOperation } from "./feature-operations.js";
 import { Worker } from "node:worker_threads";
 import { isOperationsAction, runOperations } from "../operations/store.js";
 import { authOperations } from "./auth-operations.js";
@@ -86,7 +87,8 @@ export async function openDatabase({ dbPath = process.env.DB_PATH || "data/print
             if (operation !== "initialize" &&
                 operation !== "counts" &&
                 !isOperationsAction(operation) &&
-                !Object.hasOwn(authOperations, operation)) {
+                !Object.hasOwn(authOperations, operation) &&
+                !isFeatureOperation(operation)) {
                 throw databaseError("UNKNOWN_OPERATION", "Unknown database operation.");
             }
             return send(operation, input);

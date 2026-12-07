@@ -20,7 +20,7 @@ Use a same-origin session cookie and server-side role and ownership checks. Prot
 | PUT /api/orders/:id | owning customer | same input, eligible state; 200 updated |
 | DELETE /api/orders/:id | owning customer | eligible never-paid/no-attempt; 204 |
 | POST /api/orders/:id/cancel | owning customer | eligible unpaid; 200 state |
-| POST /api/orders/:id/payments | owning customer | no client amount; 201 checkoutUrl,attemptRef,status |
+| POST /api/orders/:id/payments | owning customer | Empty body. 201 new checkout or 200 for the same verified active session. Both return {checkoutUrl,attemptRef,status}. Unresolved pending attempt returns 409 without a second create. Disabled provider returns 503. |
 | GET /api/orders/:id/payments | authorized | 200 status/reference summary, no secrets |
 | POST /api/payments/webhook | provider verified | exact payload/header per verified Xendit docs; appropriate acknowledgement, no browser auth |
 | GET /api/queue | staff/owner | 200 FIFO paid jobs |
@@ -66,4 +66,4 @@ For Batch 02 login, look up the account and compare the supplied password with i
 
 These signatures describe future internal operations. The 01B handle currently accepts only initialize and counts. The coordinator must update worker, consumers, fixtures and tests together when extending it.
 
-**BLOCKED for Batch 03:** Xendit product/version, callback authentication, field mapping, terminal states, retry behavior, hosted URL and acknowledgements require official documentation and test-account verification. No provider-specific interface is assumed here.
+**Batch 03 isolated implementation.** Payment Sessions uses the local attempt reference as merchant reference and the provider session ID as provider_ref. The worker performs guarded reservation and settlement. The router awaits Batch 02 mounting. Webhook verification requires one matching x-callback-token. GCash capture, cancellation, expiration, and trusted Business ID matching were verified in isolated sandbox tests. POST /api/orders/:id/payments/cancel accepts attemptRef and verifies ownership and provider cancellation before releasing a pending attempt. Integrated settlement remains pending. See [Batch 03 evidence](handoffs/reports/BATCH_03.md).

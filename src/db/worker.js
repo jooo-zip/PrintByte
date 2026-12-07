@@ -4,6 +4,7 @@ import { isMainThread, parentPort, workerData } from "node:worker_threads";
 import { insertSamples } from "./seed.js";
 import { isOperationsAction, runOperations } from "../operations/store.js";
 import { authOperations } from "./auth-operations.js";
+import { executeFeature, isFeatureOperation } from "./feature-operations.js";
 
 const schema = await readFile(new URL("./schema.sql", import.meta.url), "utf8");
 
@@ -70,6 +71,8 @@ function serveWorker(connection) {
                 default:
                     if (Object.hasOwn(authOperations, operation)) {
                         result = authOperations[operation](connection, input);
+                    } else if (isFeatureOperation(operation)) {
+                        result = executeFeature(connection, operation, input);
                     } else if (isOperationsAction(operation)) {
                         result = runOperations(connection, operation, input);
                     } else {
