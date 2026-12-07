@@ -16,4 +16,21 @@ All unchecked until verified. Use R IDs in SYSTEM_REQUIREMENTS. Mark status VERI
 - [ ] R13/R14: verify rubric and AI tool permission, no real data/money/keys; prepare group and individual evidence; no promised grade.
 
 ## Minimum functional scenarios
+
+### Batch 05 local evidence — 7 December 2026
+
+Checked items below record **Joseph’s manual browser results**. The full instructor requirements above retain their independent gates.
+
+- [x] R05/R12 local customer workflow: homepage, registration, login, PHP 90.00 quote, create, history, edit, cancel and delete.
+- [x] R05/R12 local operations: staff sign-in, all four queue filters, queued → printing → ready, invalid claim rejection, valid completion and denial of further claim retrieval.
+- [x] R06 local provider check: the owning customer retrieved the text claim and an actual QR image was generated.
+- [x] R05/R12 local owner workflow: sign-in and dashboard, staff creation/deactivation, A4 B&W rate change and restoration (PHP 110.00 then PHP 90.00), daily report and CSV download.
+- [x] R05 local access controls: customer denied staff and owner API access; logout ended the session.
+- [ ] R07 actual application-linked sandbox checkout, verified settlement and matching webhook replay.
+- [ ] R01/R12 deployed HTTPS/session behavior and deployed end-to-end acceptance.
+- [ ] R10 outstanding peer review.
+
+[Batch 05 observations and regression evidence](handoffs/reports/BATCH_05.md) · [Latest full test output](test-results.txt)
+
+### Cross-batch scenarios
 Customer registration rejects duplicate email/invalid password and role elevation. Wrong login/unauthenticated/foreign order denied. Pricing all sizes/color/binding, minimum/max, fractional/zero/out-of-range input; example 9000 centavos. CRUD only owner of eligible order; DELETE never paid. Concurrent checkout prevented; callback spoof and mismatched amount/currency/ref rejected; replay safe. Queue FIFO ties deterministic; invalid transition rejected; claim wrong/reused denied, ready-only atomic. Daily sales correct Manila midnight boundary, only verified paid and no duplication; CSV escaped. Responsive forms and role navigation, no broken placeholder controls. Test secret/cookie/redirection/CSRF decisions. Seed does not erase new users/orders. Health is liveness only.

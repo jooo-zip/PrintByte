@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { filterQueue } from "../public/queue-filter.js";
 const rows = [
     { id: 1, status: "queued", paidAt: "2026-12-06T10:00:00Z" },
@@ -18,6 +19,15 @@ test("Preserves FIFO order for equal-time jobs", () => {
 
 test("Returns all stages", () => {
     assert.deepEqual(filterQueue(rows, "all"), rows);
+});
+
+test("Operations dropdown sends the All stages value understood by the queue filter", async () => {
+    const html = await readFile(new URL("../public/operations.html", import.meta.url), "utf8");
+    const select = html.match(/<select\b[^>]*\bid=["']stage["'][^>]*>([\s\S]*?)<\/select>/i);
+    assert.ok(select, "Queue stage dropdown must exist");
+    const option = select[1].match(/<option\b[^>]*\bvalue=["']([^"']*)["'][^>]*>\s*All stages\s*<\/option>/i);
+    assert.ok(option, "All stages option must have a value");
+    assert.deepEqual(filterQueue(rows, option[1]), rows);
 });
 
 test("Returns empty array when no stage matches", () => {

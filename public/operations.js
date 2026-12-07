@@ -88,7 +88,7 @@ el("show").onclick = () => work(async () => {
 });
 work(async () => {
     const me = await api("auth/me"), role = (me.user ?? me).role;
-    if (role === "customer") { el("customer").hidden = false; return; }
+    if (role === "customer") { el("myOrders").hidden = false; el("customer").hidden = false; return; }
     if (!["owner", "staff"].includes(role)) throw Error("Sign in to continue.");
     el("queuePanel").hidden = false; await queue();
     if (role === "owner") { el("owner").hidden = false; await staff(); await rates(); }
