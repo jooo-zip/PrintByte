@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#233fdd">
+  <title>Print order · PrintByte</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header><div class="wrap top"><a class="brand" href="./" aria-label="PrintByte home"><span class="brandmark" aria-hidden="true"></span>PrintByte</a><span class="studio">Print studio</span></div></header>
+  <main class="wrap">
+    <section class="hero">
+      <div class="hero-text"><h1>Print order<span>.</span></h1><p>Choose your print settings for an instant estimate.</p></div>
+      <div class="art" aria-hidden="true"><div class="dot-grid"></div><div class="sheet back"></div><div class="sheet mid"><i></i></div><div class="sheet front"><div class="poster-head"></div><div class="poster-disc"></div><div class="poster-lines"></div></div><span class="cross c1">+</span><span class="cross c2">+</span></div>
+    </section>
+    <div class="layout">
+      <form class="panel" id="order">
+        <h2>Print settings</h2>
+        <fieldset><legend>Paper size</legend><div class="sizes" id="sizes"></div></fieldset>
+        <fieldset><legend>Print color</legend><div class="colors" id="colors"></div></fieldset>
+        <div class="counts"><div><label for="pages">Pages per copy</label><div class="stepper"><button type="button" data-field="pages" data-step="-1" aria-label="Decrease pages">−</button><input required type="number" id="pages" value="1" min="1" max="9999" step="1"><button type="button" data-field="pages" data-step="1" aria-label="Increase pages">+</button></div></div>
+        <div><label for="copies">Copies</label><div class="stepper"><button type="button" data-field="copies" data-step="-1" aria-label="Decrease copies">−</button><input required type="number" id="copies" value="1" min="1" max="9999" step="1"><button type="button" data-field="copies" data-step="1" aria-label="Increase copies">+</button></div></div></div>
+        <label for="binding">Binding</label><div class="select-wrap"><select id="binding"></select></div>
+        <p role="status" id="error" hidden>Enter a whole number from 1 to 9,999 for pages and copies.</p>
+      </form>
+      <aside class="receipt"><div class="receipt-inner"><div class="receipt-heading"><h2>Order summary</h2><span class="barcode" aria-hidden="true"></span></div>
+        <dl id="details"></dl><div class="rule"></div>
+        <dl id="costs"></dl><div class="rule"></div>
+        <div class="total"><span>Estimated total</span><output id="total" aria-live="polite"></output></div>
+        <button class="primary" form="order" type="submit" id="review">Review order</button>
+        <p class="currency">All prices in USD</p></div></aside>
+    </div>
+  </main>
+  <dialog id="slip" aria-labelledby="slip-title"><div class="dialog-head"><span class="brand">PrintByte</span><button type="button" id="close" aria-label="Close order review">×</button></div><h2 id="slip-title">Order review</h2><dl id="slip-lines"></dl><button type="button" class="primary" id="print">Print order slip</button></dialog>
+</body></html>
