@@ -5,7 +5,7 @@ let editing, busy=false;
 async function api(path,method="GET",body) {
     const res=await fetch("/api/"+path,{method,headers:body?{"Content-Type":"application/json"}:{},body:body && JSON.stringify(body)});
     const result=res.status===204?null:await res.json();
-    if (!res.ok) throw new Error(res.status===404 && path==="orders"?"Orders await authentication integration.":result.error);
+    if (!res.ok) throw new Error(result.error);
     return result;
 }
 async function act(fn) {
@@ -19,8 +19,8 @@ function specs(){
     const input=Object.fromEntries(new FormData(form));
     return {...input,pages:Number(input.pages),copies:Number(input.copies)};
 }
-function reset(){editing=undefined; form.reset(); el("save").textContent="Save order"; el("reset").hidden=true; el("breakdown").textContent="";}
-el("reset").onclick=reset;
+function reset(){editing=undefined; form.reset(); el("save").textContent="Save order"; el("stop-edit").hidden=true; el("breakdown").textContent="";}
+el("stop-edit").onclick=reset;
 form.oninput=()=>{el("breakdown").textContent="";};
 el("quote").onclick=()=>act(async()=>{
     const {filename,...input}=specs();
@@ -43,7 +43,7 @@ async function refresh(){
     for (const o of orders){
         const card=document.createElement("article"), path="orders/"+o.id;
         const title=document.createElement("h3");
-        title.textContent=o.filename; card.append(title);
+        title.textContent="Order "+o.id+" · "+o.filename; card.append(title);
         const summary=document.createElement("p");
         summary.textContent=money(o.totalCentavos)+" · "+o.status.replaceAll("_"," ")+" · Payment "+o.paymentStatus;
         card.append(summary); history.append(card);
@@ -54,7 +54,7 @@ async function refresh(){
         if(o.status!=="awaiting_payment") continue;
         if(!["pending","paid"].includes(o.paymentStatus)){
             action("Edit",()=>{editing=o.id;for(const input of form.querySelectorAll("[name]")) input.value=o[input.name];
-                el("breakdown").textContent="";el("save").textContent="Save changes";el("reset").hidden=false;form.elements.filename.focus();return "Editing "+o.filename;});
+                el("breakdown").textContent="";el("save").textContent="Save changes";el("stop-edit").hidden=false;form.elements.filename.focus();return "Editing "+o.filename;});
             action("Cancel order",async()=>{if(confirm("Cancel this order?")){await api(path+"/cancel","POST");reset();await refresh();}});
             if(o.paymentStatus==="unpaid") action("Delete",async()=>{if(confirm("Delete this order?")){await api(path,"DELETE");reset();await refresh();}});
         }
@@ -73,4 +73,8 @@ async function refresh(){
     }
 }
 el("refresh").onclick=()=>act(refresh);
-act(refresh);
+act(async()=>{
+    const user=await api("auth/me");
+    if(user.role!=="customer"){location.replace("/operations.html");return;}
+    await refresh();
+});

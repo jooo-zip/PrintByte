@@ -2,7 +2,7 @@ import {Router} from "express";
 import {requireValue,validInteger} from "../services/pricing.js";
 import {paymentService} from "../services/payments.js";
 
-// Mount at /api after Batch 02 supplies the shared session and same-origin middleware.
+// Browser routes use the shared session. The webhook authenticates independently.
 export function ordersRouter({db,identify,sameOrigin,payments=paymentService({db})}) {
     const router=Router();
     function route(method,path,operation,code=200) {

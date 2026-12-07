@@ -10,6 +10,7 @@
   <header><div class="wrap brand"><span class="mark" aria-hidden="true">PB</span>PrintByte</div></header>
   <main id="main" class="wrap">
     <h1>Print shop account</h1>
+    <a href="/">Home</a>
     <p id="message" role="status" aria-live="polite">Checking your session…</p>
     <div id="forms" class="columns" hidden>
       <section><h2>Sign in</h2>
@@ -32,7 +33,8 @@
     <section id="dashboard" hidden>
       <h2 tabindex="-1" id="welcome">Account overview</h2>
       <p id="identity"></p>
-      <nav aria-label="Account"><a href="#details">Account details</a></nav>
+      <nav aria-label="Dashboard"><a id="orders-link" href="/orders.html" hidden>My orders</a>
+        <a id="operations-link" href="/operations.html">Operations</a></nav>
       <div id="details"><h3>Account details</h3><p id="profile"></p><p id="role-note"></p></div>
       <button id="logout" type="button">Sign out</button>
     </section>

@@ -1,3 +1,9 @@
+# Batch 05 local integration review — 2026-12-07
+
+**VERIFIED manually by Joseph.** The homepage, customer registration/login and order lifecycle worked locally. Staff verified all four queue filters and queued → printing → ready. The customer retrieved a code and an actual QR image. Invalid claims were rejected, a valid claim completed the job, and later code retrieval was denied. Owner staff creation/deactivation, daily sales and CSV download worked. Changing the A4 B&W rate from 200 to 300 centavos moved the reference quote from PHP 90.00 to PHP 110.00; restoring it returned PHP 90.00. Customer access to staff/owner APIs was denied and logout terminated the session.
+
+Joseph’s dropdown and navigation corrections are preserved on `integration/batch05`. Actual integrated Xendit payment and replay, deployed HTTPS/session behavior, and peer review remain pending. [Batch 05 report](handoffs/reports/BATCH_05.md)
+
 # Batch 03 status update — 2026-12-06
 
 **VERIFIED manually by Joseph, provider sandbox only.** The replacement development key authenticated, PH one-time GCash was active, and a PHP 90.00 hosted payment was fully captured. Independent session/payment retrievals confirmed COMPLETED/SUCCEEDED. A separate unpaid session was successfully cancelled. An authenticated Render completion notification arrived 567 ms after capture; its sanitized log supports timing correlation only.

@@ -13,6 +13,8 @@ async function request(path, options = {}) {
 function render(user) {
     byId("forms").hidden = Boolean(user);
     byId("dashboard").hidden = !user;
+    byId("orders-link").hidden = user?.role !== "customer";
+    byId("operations-link").textContent = {customer:"Collect an order",staff:"Printing queue",owner:"Queue and shop management"}[user?.role] ?? "";
     byId("identity").textContent = user ? "Signed in as " + user.name : "";
     byId("profile").textContent = user ? user.email + " · " + user.role : "";
     byId("role-note").textContent = user ? roleNote(user.role) : "";

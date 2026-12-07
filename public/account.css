@@ -19,6 +19,7 @@ a { color: #17544c; }
 :focus-visible { outline: 3px solid #915300; outline-offset: 3px; }
 #message { min-height: 1.5rem; }
 #details { overflow-wrap: anywhere; }
+#dashboard nav { display: flex; flex-wrap: wrap; gap: .6rem 1rem; margin: 1rem 0; }
 .skip { position: absolute; top: -5rem; background: white; padding: .5rem; }
 .skip:focus { top: .5rem; }
 [hidden] { display: none !important; }

@@ -40,7 +40,8 @@ test("normal startup reads local env, seeds before listening and preserves sanit
         assert.equal(home.status,200);
         const signedOut = await fetch(base + "/api/auth/me");
         assert.equal(signedOut.status,401);
-        assert.equal((await home.json()).system,"PrintByte");
+        assert.match(home.headers.get("content-type"),/text\/html/);
+        assert.match(await home.text(),/PrintByte/);
         assert.equal(home.headers.get("x-content-type-options"),"nosniff");
         const health = await fetch(base + "/api/health?opaque=AUDIT_MARKER");
         assert.equal(health.status,200);

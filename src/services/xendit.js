@@ -1,6 +1,6 @@
 import {requireValue} from "./pricing.js";
 
-// Transport is deliberately required. No application wiring enables external checkout.
+// Startup supplies fetch only with complete Test Mode configuration. Tests supply a local transport.
 export function paymentSessions({transport,testKey,merchantId=process.env.XENDIT_BUSINESS_ID}) {
     requireValue(typeof transport==="function" && /^xnd_development_\S+$/.test(testKey) &&
         typeof merchantId==="string" && merchantId.length>0 && merchantId===merchantId.trim(),

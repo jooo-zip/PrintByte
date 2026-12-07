@@ -8,7 +8,7 @@ import {once} from "node:events";
 import {DatabaseSync} from "node:sqlite";
 import express from "express";
 import {request as httpRequest} from "node:http";
-import foundationApp from "../src/app.js";
+import {createApp} from "../src/app.js";
 import {openDatabase} from "../src/db/database.js";
 import {paymentService} from "../src/services/payments.js";
 import {paymentSessions,centavos} from "../src/services/xendit.js";
@@ -246,15 +246,17 @@ test("isolated HTTP routes enforce input, identity, ownership and checkout respo
     actorId=undefined;assert.equal((await request("orders")).status,401);
 });
 
-test("standalone assets are served while feature and webhook routes stay unmounted",async t=>{
-    const server=foundationApp.listen(0,"127.0.0.1");
+test("assets load and mounted routes protect signed-out orders and disabled settlement",async t=>{
+    const f=await fixture(t);
+    const app=createApp({db:f.db,secret:randomUUID(),appUrl:"http://localhost"});
+    const server=app.listen(0,"127.0.0.1");
     await once(server,"listening");
     t.after(()=>new Promise(resolve=>server.close(resolve)));
     const base="http://127.0.0.1:"+server.address().port;
     for(const asset of ["/orders.html","/orders.js","/orders.css"])
         assert.equal((await fetch(base+asset)).status,200);
-    assert.equal((await fetch(base+"/api/orders")).status,404);
-    assert.equal((await fetch(base+"/api/payments/webhook",{method:"POST"})).status,404);
+    assert.equal((await fetch(base+"/api/orders")).status,401);
+    assert.equal((await fetch(base+"/api/payments/webhook",{method:"POST"})).status,503);
 });
 
 test("invalid key configuration, unsafe checkout URL and unsuccessful payment try fail closed",async t=>{

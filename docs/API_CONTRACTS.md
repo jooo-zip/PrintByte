@@ -1,6 +1,6 @@
-# PrintByte shared API contract, Batch 01B
+# PrintByte shared API contract
 
-**VERIFIED locally:** GET / returns system metadata, GET /api/health returns liveness, unknown routes return JSON 404, and malformed JSON returns 400. The API rows below are approved interfaces for future batches except the existing health endpoint. Feature PRs must supply real HTTP tests and update the README with observed responses.
+**VERIFIED locally.** GET / serves the homepage and GET /api/health returns JSON liveness. Unknown routes return JSON 404 and malformed JSON returns 400. The authentication, orders and operations routes below share the Batch 05 application.
 
 Use a same-origin session cookie and server-side role and ownership checks. Protect browser mutations against CSRF, including login. Provider callbacks have separate verification. Responses use JSON except 204, CSV, QR images and HTML/static assets. Errors return {"error":"human-readable message"}. Use 400 for invalid input, 401 for invalid identity/session, 403 for a forbidden role, 404 for a missing or hidden order, 409 for a duplicate or state conflict, 500 for an internal error and 503 for an unavailable dependency.
 
@@ -66,4 +66,10 @@ For Batch 02 login, look up the account and compare the supplied password with i
 
 These signatures describe future internal operations. The 01B handle currently accepts only initialize and counts. The coordinator must update worker, consumers, fixtures and tests together when extending it.
 
-**Batch 03 isolated implementation.** Payment Sessions uses the local attempt reference as merchant reference and the provider session ID as provider_ref. The worker performs guarded reservation and settlement. The router awaits Batch 02 mounting. Webhook verification requires one matching x-callback-token. GCash capture, cancellation, expiration, and trusted Business ID matching were verified in isolated sandbox tests. POST /api/orders/:id/payments/cancel accepts attemptRef and verifies ownership and provider cancellation before releasing a pending attempt. Integrated settlement remains pending. See [Batch 03 evidence](handoffs/reports/BATCH_03.md).
+**Batch 03 isolated implementation.** Payment Sessions uses the local attempt reference as merchant reference and the provider session ID as provider_ref. The worker performs guarded reservation and settlement. Batch 05 mounts the orders and operations routers at /api with the shared SQLite browser session. Webhook verification requires one matching x-callback-token. GCash capture, cancellation, expiration, and trusted Business ID matching were verified in isolated sandbox tests. POST /api/orders/:id/payments/cancel accepts attemptRef and verifies ownership and provider cancellation before releasing a pending attempt. Integrated settlement and matching replay have local mocked coverage. Actual integrated sandbox acceptance remains pending. See [Batch 03 evidence](handoffs/reports/BATCH_03.md).
+
+## Batch 05 runtime configuration
+
+GET / serves the public homepage. GET /api/health retains its JSON liveness response. Browser resources share one cookie and require the configured APP_URL origin for mutations. The webhook checks the callback token and provider evidence independently of browser sessions.
+
+Test checkout requires XENDIT_SECRET_KEY (development key), XENDIT_BUSINESS_ID, XENDIT_WEBHOOK_TOKEN and two optional runtime settings: XENDIT_GCASH_MIN_CENTAVOS and XENDIT_GCASH_MAX_CENTAVOS. Supply positive, safe whole-centavo limits confirmed for the actual one-time GCash account, with maximum at least minimum. Missing or invalid settings disable the payment service with HTTP 503. A valid quote outside the configured range is still saved; checkout rejects it before reserving a payment.

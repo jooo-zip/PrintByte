@@ -10,8 +10,15 @@ const lifetime = 60 * 60 * 1000;
 const sessionAction = (req, method) => new Promise((resolve, reject) =>
     req.session[method](error => error ? reject(error) : resolve()));
 
-export function createAuthRouter({ db, appUrl, secret, secure }) {
+export function createSession({db,secret,secure}) {
     if (!secret || Buffer.byteLength(secret) < 32) throw new Error("Configure SESSION_SECRET.");
+    return session({
+        name: cookieName, secret, resave: false, saveUninitialized: false,
+        store: new SQLiteSessionStore(db), cookie: { path: "/", httpOnly: true, sameSite: "lax", secure, maxAge: lifetime }
+    });
+}
+
+export function createAuthRouter({ db, appUrl, secret, secure, sharedSession=createSession({db,secret,secure}) }) {
     const url = new URL(appUrl);
     if (!["http:", "https:"].includes(url.protocol) || (secure && url.protocol !== "https:")) {
         throw new Error("Check APP_URL and HTTPS configuration.");
@@ -20,10 +27,7 @@ export function createAuthRouter({ db, appUrl, secret, secure }) {
     const cookie = { path: "/", httpOnly: true, sameSite: "lax", secure };
     router.use((req, res, next) => { res.set("Cache-Control", "no-store"); next(); });
     router.use(sameOrigin(url.origin));
-    router.use(session({
-        name: cookieName, secret, resave: false, saveUninitialized: false,
-        store: new SQLiteSessionStore(db), cookie: { ...cookie, maxAge: lifetime }
-    }));
+    router.use(sharedSession);
 
     router.post("/register", async (req, res) => {
         const input = authInput(req.body, true);

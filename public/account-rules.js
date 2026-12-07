@@ -45,9 +45,9 @@
 
 export function roleNote(role) {
     const notes = {
-        customer: "You can manage your account details and check your customer activities here.",
-        staff: "Staff access is provided for authorized print shop operations. Some modules may still be under development.",
-        owner: "Owner access is provided for authorized management tasks. Some modules may still be under development."
+        customer: "Place a print order, track its status or collect a ready order.",
+        staff: "View the paid printing queue, update job stages and validate claims.",
+        owner: "Manage staff and rates, review the queue and export daily sales."
     };
 
     return notes[role] ?? "Your account details are available here.";
