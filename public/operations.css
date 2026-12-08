@@ -1,1 +1,27 @@
-*{box-sizing:border-box}body{margin:0;background:#f4f7fa;color:#182a3a;font:1rem/1.5 system-ui}main{max-width:58rem;margin:auto;padding:1rem}section,article{background:white;border:1px solid #abbac7;border-radius:.5rem;padding:1rem;margin:.6rem 0}button,input,select{max-width:100%;font:inherit;padding:.45rem;margin:.2rem}button{background:#17546b;color:white;border:0;border-radius:.3rem}label{display:inline-block}article{overflow-wrap:anywhere}:focus-visible{outline:3px solid #995520}pre{white-space:pre-wrap}
+#owner-nav { margin-top: .8rem; gap: .35rem; }
+#owner-nav a { padding: .55rem .9rem; border-radius: .5rem; background: var(--ice); }
+.filter { max-width: 14rem; margin-bottom: 1rem; }
+#queue { grid-template-columns: repeat(auto-fit,minmax(min(100%,18rem),1fr)); align-items: start; }
+#queue .record { border-top: 3px solid var(--cyan); }
+#queue .record p { margin: .55rem 0; }
+#queue .record label { margin-block: .6rem; }
+.owner-grid { display: grid; gap: 1rem; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; }
+#pricing-section { grid-column: 2; grid-row: 1 / span 2; }
+#staff, #rates, #users, #sales, #customer label, #sales-section label { margin-top: .85rem; }
+#staff { display: grid; gap: .65rem; }
+#staff button { justify-self: start; }
+#staff-section details { margin-top: 1.1rem; border-top: 1px solid var(--line); padding-top: .7rem; }
+summary { cursor: pointer; font-weight: 650; color: var(--link); }
+#users .record, #rates .record { display: flex; flex-wrap: wrap; gap: .55rem; align-items: center; justify-content: space-between; }
+#rates label { flex: 1 1 9rem; }
+#rates input { max-width: 10rem; }
+#rates small { display: block; font-weight: 500; }
+#customer { max-width: 38rem; }
+#claimId, #date { max-width: 15rem; }
+#show, #sales-section .actions { margin-top: .75rem; }
+#code:not(:empty) { display: block; overflow-wrap: anywhere; padding: .85rem; background: var(--ice); font-family: Consolas, monospace; margin-top: .8rem; }
+#qr { display: block; max-width: 100%; height: auto; margin-top: 1rem; }
+@media (max-width: 48rem) {
+  .owner-grid { grid-template-columns: 1fr; }
+  #pricing-section { grid-column: auto; grid-row: auto; }
+}
