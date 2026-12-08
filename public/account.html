@@ -2,42 +2,41 @@
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Account · PrintByte</title>
-  <link rel="stylesheet" href="/account.css"><script type="module" src="/account.js"></script>
+  <title>Account | PrintByte</title>
+  <link rel="icon" href="/printbyte.svg"><link rel="stylesheet" href="/printbyte.css"><link rel="stylesheet" href="/account.css">
+  <script type="module" src="/account.js"></script>
 </head>
 <body>
-  <a class="skip" href="#main">Skip to account</a>
-  <header><div class="wrap brand"><span class="mark" aria-hidden="true">PB</span>PrintByte</div></header>
-  <main id="main" class="wrap">
-    <h1>Print shop account</h1>
-    <a href="/">Home</a>
-    <p id="message" role="status" aria-live="polite">Checking your session…</p>
-    <div id="forms" class="columns" hidden>
-      <section><h2>Sign in</h2>
-        <form id="login">
-          <label for="login-email">Email address</label><input id="login-email" name="email" type="email" autocomplete="username" maxlength="254" required>
-          <label for="login-password">Password</label><input id="login-password" name="password" type="password" autocomplete="current-password" required>
-          <button>Sign in</button>
-        </form>
-      </section>
-      <section><h2>Create a customer account</h2>
-        <form id="register">
-          <label for="name">Name</label><input id="name" name="name" autocomplete="name" maxlength="100" required>
-          <label for="register-email">Email address</label><input id="register-email" name="email" type="email" autocomplete="email" maxlength="254" required>
-          <label for="register-password">Password</label><input id="register-password" name="password" type="password" autocomplete="new-password" required aria-describedby="rule">
-          <small id="rule">Use 8 or more characters, up to 72 UTF-8 bytes.</small>
-          <button>Create account</button>
-        </form>
-      </section>
-    </div>
-    <section id="dashboard" hidden>
-      <h2 tabindex="-1" id="welcome">Account overview</h2>
-      <p id="identity"></p>
-      <nav aria-label="Dashboard"><a id="orders-link" href="/orders.html" hidden>My orders</a>
-        <a id="operations-link" href="/operations.html">Operations</a></nav>
-      <div id="details"><h3>Account details</h3><p id="profile"></p><p id="role-note"></p></div>
-      <button id="logout" type="button">Sign out</button>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="shell top-inner"><a class="brand" href="/" aria-label="PrintByte home"><img src="/printbyte.svg" alt="" width="39" height="39"><span>Print<span>Byte</span></span></a>
+<nav aria-label="Main navigation"><a href="/">Home</a><a href="/architecture">System Architecture</a></nav></div></header>
+<main id="main" class="shell workspace">
+  <h1>Print shop account</h1>
+  <p id="message" role="status" aria-live="polite">Checking your session…</p>
+  <div id="forms" class="columns" hidden>
+    <section class="panel"><h2>Sign in</h2>
+      <form id="login">
+        <label for="login-email">Email address</label><input id="login-email" name="email" type="email" autocomplete="username" maxlength="254" required>
+        <label for="login-password">Password</label><input id="login-password" name="password" type="password" autocomplete="current-password" required>
+        <button>Sign in</button>
+      </form>
     </section>
-  </main>
-</body>
-</html>
+    <section class="panel"><h2>Create a customer account</h2>
+      <form id="register">
+        <label for="name">Name</label><input id="name" name="name" autocomplete="name" maxlength="100" required>
+        <label for="register-email">Email address</label><input id="register-email" name="email" type="email" autocomplete="email" maxlength="254" required>
+        <label for="register-password">Password</label><input id="register-password" name="password" type="password" autocomplete="new-password" required aria-describedby="rule">
+        <small id="rule">Use 8 or more characters, up to 72 UTF-8 bytes.</small>
+        <button>Create account</button>
+      </form>
+    </section>
+  </div>
+  <section id="dashboard" class="panel" hidden>
+    <h2 tabindex="-1" id="welcome">Account overview</h2><p id="identity"></p>
+    <div id="details"><h3>Account details</h3><p id="profile"></p><p id="role-note"></p></div>
+    <nav aria-label="Dashboard"><a class="btn" id="orders-link" href="/orders.html" hidden>My orders</a>
+      <a class="btn outline" id="operations-link" href="/operations.html">Operations</a><button class="outline" id="logout" type="button">Sign out</button></nav>
+  </section>
+</main>
+<footer><div class="shell foot"><strong>PrintByte</strong><span>ELEC 3 · Group 9 · IV-BSIT B</span></div></footer>
+</body></html>

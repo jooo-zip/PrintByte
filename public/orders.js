@@ -5,7 +5,7 @@ let editing, busy=false;
 async function api(path,method="GET",body) {
     const res=await fetch("/api/"+path,{method,headers:body?{"Content-Type":"application/json"}:{},body:body && JSON.stringify(body)});
     const result=res.status===204?null:await res.json();
-    if (!res.ok) throw new Error(result.error);
+    if (!res.ok) throw Object.assign(new Error(result.error), {status: res.status});
     return result;
 }
 async function act(fn) {
@@ -19,13 +19,20 @@ function specs(){
     const input=Object.fromEntries(new FormData(form));
     return {...input,pages:Number(input.pages),copies:Number(input.copies)};
 }
-function reset(){editing=undefined; form.reset(); el("save").textContent="Save order"; el("stop-edit").hidden=true; el("breakdown").textContent="";}
+function clearQuote() {
+    el("quote-total").textContent = "—";
+    el("breakdown").textContent = "Calculate a quote to see your total in pesos.";
+}
+function reset(){editing=undefined; form.reset(); el("save").textContent="Save order"; el("stop-edit").hidden=true; clearQuote();}
 el("stop-edit").onclick=reset;
-form.oninput=()=>{el("breakdown").textContent="";};
+form.oninput=clearQuote;
 el("quote").onclick=()=>act(async()=>{
     const {filename,...input}=specs();
     const q=await api("pricing/quote","POST",input);
-    el("breakdown").textContent="("+money(q.paperRateCentavos)+" × "+input.pages+" pages + "+money(q.bindingRateCentavos)+" binding) × "+input.copies+" copies = "+money(q.totalCentavos);
+    const current = specs();
+    if (Object.keys(input).some(key => current[key] !== input[key])) return "Specifications changed. Calculate a new quote.";
+    el("quote-total").textContent = money(q.totalCentavos);
+    el("breakdown").textContent="("+money(q.paperRateCentavos)+" × "+input.pages+" pages + "+money(q.bindingRateCentavos)+" binding) × "+input.copies+" copies";
     return "Quote ready.";
 });
 form.onsubmit=e=>{e.preventDefault();act(async()=>{
@@ -43,18 +50,24 @@ async function refresh(){
     for (const o of orders){
         const card=document.createElement("article"), path="orders/"+o.id;
         const title=document.createElement("h3");
-        title.textContent="Order "+o.id+" · "+o.filename; card.append(title);
+        card.className="record";
+        title.textContent="Order "+o.id+" · "+o.filename;
+        const stage=document.createElement("span");
+        stage.className="badge"; stage.textContent=o.status.replaceAll("_"," ");
+        const heading=document.createElement("div"); heading.className="heading-row"; heading.append(title,stage);
         const summary=document.createElement("p");
-        summary.textContent=money(o.totalCentavos)+" · "+o.status.replaceAll("_"," ")+" · Payment "+o.paymentStatus;
-        card.append(summary); history.append(card);
+        summary.textContent=money(o.totalCentavos)+" · Payment: "+o.paymentStatus;
+        const actions=document.createElement("div"); actions.className="actions";
+        card.append(heading,summary,actions); history.append(card);
         function action(label,fn){
             const button=document.createElement("button");button.textContent=label;
-            button.onclick=()=>act(fn);card.append(button);
+            if (!label.toLowerCase().includes("checkout") || label==="Cancel checkout") button.className="outline";
+            button.onclick=()=>act(fn);actions.append(button);
         }
         if(o.status!=="awaiting_payment") continue;
         if(!["pending","paid"].includes(o.paymentStatus)){
             action("Edit",()=>{editing=o.id;for(const input of form.querySelectorAll("[name]")) input.value=o[input.name];
-                el("breakdown").textContent="";el("save").textContent="Save changes";el("stop-edit").hidden=false;form.elements.filename.focus();return "Editing "+o.filename;});
+                clearQuote();el("save").textContent="Save changes";el("stop-edit").hidden=false;form.elements.filename.focus();return "Editing "+o.filename;});
             action("Cancel order",async()=>{if(confirm("Cancel this order?")){await api(path+"/cancel","POST");reset();await refresh();}});
             if(o.paymentStatus==="unpaid") action("Delete",async()=>{if(confirm("Delete this order?")){await api(path,"DELETE");reset();await refresh();}});
         }
@@ -74,7 +87,12 @@ async function refresh(){
 }
 el("refresh").onclick=()=>act(refresh);
 act(async()=>{
-    const user=await api("auth/me");
+    let user;
+    try { user=await api("auth/me"); }
+    catch (error) {
+        if (error.status===401) { location.replace("/account.html"); return; }
+        throw error;
+    }
     if(user.role!=="customer"){location.replace("/operations.html");return;}
     await refresh();
 });

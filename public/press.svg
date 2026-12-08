@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="540" height="360" viewBox="0 0 540 360">
+  <title>Desktop document printer feeding a color proof</title>
+  <defs>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0v24" fill="none" stroke="#20405d" stroke-width=".8"/></pattern>
+    <pattern id="dots" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.3" fill="#536f80"/></pattern>
+  </defs>
+  <rect width="540" height="360" fill="#0a2748"/><rect width="540" height="360" fill="url(#grid)"/>
+  <g stroke="#56dbfa" fill="none" opacity=".55"><path d="M0 116h52l28-28h49M540 247h-43l-25 25h-33"/><circle cx="131" cy="88" r="3"/><circle cx="436" cy="272" r="3"/></g>
+  <g stroke="#8eafc3" opacity=".65"><path d="M25 34h14m-7-7v14m468 279h14m-7-7v14"/></g>
+  <path fill="#03172c" d="m94 239 184 87 175-71-174-86z"/>
+  <!-- Rear feed, folded input sheet and lower body -->
+  <path d="m226 141 3-84 108 28 3 80z" fill="#7899af" stroke="#061c40" stroke-width="3"/>
+  <path d="m237 123-2-89 105 24 3 94z" fill="#f2fbfa" stroke="#061c40" stroke-width="3"/>
+  <path d="m250 57 63 15m-62-3 41 10" stroke="#a3bdca" stroke-width="3"/>
+  <path d="m129 161 113-55 168 51 2 74-112 60-169-68z" fill="#b8d4de" stroke="#081d36" stroke-width="4" stroke-linejoin="round"/>
+  <path d="m130 162 171 58 109-63-168-51z" fill="#eef7f9" stroke="#0a2441" stroke-width="3"/>
+  <path d="m301 220 109-63 2 74-112 60z" fill="#7594a8" stroke="#0a2441" stroke-width="3"/>
+  <path d="m178 150 67-32 118 36-65 37z" fill="#bfd6df" stroke="#688598" stroke-width="2"/>
+  <path d="m209 145 37-18 83 25-37 21z" fill="#173c57"/>
+  <path d="m239 138 49 15" stroke="#44d2ed" stroke-width="3"/>
+  <path d="m145 184 134 46v21l-133-49z" fill="#28465c"/>
+  <path d="m158 214 113 41v16l-114-44z" fill="#112e44"/>
+  <path d="m336 216 60-33v29l-60 33z" fill="url(#dots)"/>
+  <path d="m145 171 9 3" stroke="#00a8d6" stroke-width="4"/>
+  <!-- Output sheet with four press swatches -->
+  <path d="m164 214 101 37q-21 28-58 43l-108-43q40-10 65-37z" fill="#fff" stroke="#0c2b44" stroke-width="2"/>
+  <g transform="matrix(1 .38 -.83 .52 175 234)">
+    <path d="M0 0h57m-57 8h43" stroke="#8aa7b5" stroke-width="3"/>
+    <path fill="#00add0" d="M0 17h14v12H0z"/><path fill="#dc5889" d="M17 17h14v12H17z"/><path fill="#f4ca53" d="M34 17h14v12H34z"/><path fill="#123950" d="M51 17h14v12H51z"/>
+  </g>
+</svg>

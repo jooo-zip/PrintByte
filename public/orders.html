@@ -1,14 +1,36 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Orders | PrintByte</title><link rel="stylesheet" href="/orders.css"><script type="module" src="/orders.js"></script></head>
-<body><main><header>PrintByte</header><nav><a href="/">Home</a> · <a href="/account.html">Account and sign out</a> · <a href="/operations.html">Collect an order</a></nav><h1>Print orders</h1><p id="message" role="status" aria-live="polite"></p>
-<form id="specs"><fieldset disabled><legend>Printing specifications</legend>
-<label>Filename only<input name="filename" required maxlength="255" placeholder="Example.pdf"></label>
-<label>Paper size<select name="paperSize"><option value="a4">A4</option><option value="short">Short</option><option value="long">Long</option></select></label>
-<label>Color<select name="colorMode"><option value="bw">Black and white</option><option value="color">Color</option></select></label>
-<label>Pages<input type="number" name="pages" min="1" max="1000" value="1" required></label>
-<label>Copies<input type="number" name="copies" min="1" max="100" value="1" required></label>
-<label>Binding<select name="bindingType"><option value="none">None</option><option value="soft">Soft</option><option value="hard">Hard</option></select></label>
-<button type="button" id="quote">Calculate quote</button><button id="save">Save order</button><button type="button" id="stop-edit" hidden>Stop editing</button>
-</fieldset></form><p id="breakdown" aria-live="polite"></p>
-<h2>Order history</h2><button id="refresh">Refresh status</button><section id="history"></section></main></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Print orders | PrintByte</title>
+  <link rel="icon" href="/printbyte.svg"><link rel="stylesheet" href="/printbyte.css"><link rel="stylesheet" href="/orders.css">
+  <script type="module" src="/orders.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="shell top-inner"><a class="brand" href="/" aria-label="PrintByte home"><img src="/printbyte.svg" alt="" width="39" height="39"><span>Print<span>Byte</span></span></a>
+<nav aria-label="Main navigation"><a href="/">Home</a><a href="/operations.html">Collect an order</a><a class="nav-action" href="/account.html">Account &amp; sign out</a></nav></div></header>
+<main id="main" class="shell workspace">
+  <h1>Print orders</h1><p id="message" role="status" aria-live="polite"></p>
+  <div class="columns order-grid">
+    <form class="panel" id="specs"><fieldset disabled>
+      <legend>Printing specifications</legend>
+      <div class="fields">
+        <label class="wide">Filename only<input name="filename" required maxlength="255" placeholder="Example.pdf"></label>
+        <label>Paper size<select name="paperSize"><option value="a4">A4</option><option value="short">Short</option><option value="long">Long</option></select></label>
+        <label>Color<select name="colorMode"><option value="bw">Black and white</option><option value="color">Color</option></select></label>
+        <label>Pages<input type="number" name="pages" min="1" max="1000" value="1" required></label>
+        <label>Copies<input type="number" name="copies" min="1" max="100" value="1" required></label>
+        <label class="wide">Binding<select name="bindingType"><option value="none">None</option><option value="soft">Soft binding</option><option value="hard">Hard binding</option></select></label>
+      </div>
+      <div class="actions"><button type="button" id="quote" class="outline">Calculate quote</button><button id="save">Save order</button><button class="outline" type="button" id="stop-edit" hidden>Stop editing</button></div>
+    </fieldset></form>
+    <section class="panel estimate"><h2>Estimated price</h2>
+      <div aria-live="polite"><strong id="quote-total">—</strong><p id="breakdown">Calculate a quote to see your total in pesos.</p></div>
+      <p class="formula">The page rate and binding fee apply to each copy.</p>
+    </section>
+  </div>
+  <section><div class="heading-row"><h2>Order history</h2><button class="outline" id="refresh">Refresh status</button></div><div id="history" class="records"></div></section>
+</main>
+<footer><div class="shell foot"><strong>PrintByte</strong><span>ELEC 3 · Group 9 · IV-BSIT B</span></div></footer>
+</body></html>
