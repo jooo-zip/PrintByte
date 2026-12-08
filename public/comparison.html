@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Slop comparison | PrintByte</title>
+  <link rel="icon" href="/printbyte.svg"><link rel="stylesheet" href="/printbyte.css"><link rel="stylesheet" href="/comparison.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top"><div class="shell top-inner">
+    <a class="brand" href="/" aria-label="PrintByte home"><img src="/printbyte.svg" width="39" height="39" alt=""><span>Print<span>Byte</span></span></a>
+    <nav aria-label="Main navigation"><a href="/">Home</a><a href="/architecture">System Architecture</a></nav>
+  </div></header>
+  <main id="main" class="shell comparison">
+    <header><h1>AI Slop comparison</h1>
+      <p>The original calculator checked inputs, calculated prices, and produced a printable order slip on a responsive page. Group 9 extended that workflow so customers can save orders, staff can track printing, and owners can manage prices.</p>
+    </header>
+    <p class="capture-note">Both versions used the same desktop and phone viewport settings. The original captures include the browser’s device toolbar. Select an image to see the full capture.</p>
+    <section aria-labelledby="desktop"><h2 id="desktop">Desktop <small>1366 × 768 viewport</small></h2>
+      <div class="pair">
+        <figure>
+          <figcaption><strong>Before</strong> · AI-generated order form</figcaption>
+          <a href="/comparison-images/AI_SLOP_BEFORE_DESKTOP.png"><img src="/comparison-images/AI_SLOP_BEFORE_DESKTOP.png" width="1090" height="885" alt="Open full-size desktop screenshot of the original print calculator with paper and color options"></a>
+        </figure>
+        <figure>
+          <figcaption><strong>After</strong> · PrintByte homepage</figcaption>
+          <a href="/comparison-images/AI_SLOP_AFTER_DESKTOP.png"><img src="/comparison-images/AI_SLOP_AFTER_DESKTOP.png" width="1366" height="768" alt="Open full-size desktop screenshot of the navy and cyan PrintByte homepage with order and sign-in links"></a>
+        </figure>
+      </div>
+    </section>
+    <section aria-labelledby="mobile"><h2 id="mobile">Mobile <small>390 × 844 viewport</small></h2>
+      <div class="pair">
+        <figure>
+          <figcaption><strong>Before</strong> · AI-generated order form</figcaption>
+          <a href="/comparison-images/AI_SLOP_BEFORE_MOBILE.png"><img src="/comparison-images/AI_SLOP_BEFORE_MOBILE.png" width="1095" height="882" alt="Open full-size mobile screenshot of the original print calculator with paper and color options"></a>
+        </figure>
+        <figure>
+          <figcaption><strong>After</strong> · PrintByte homepage</figcaption>
+          <a href="/comparison-images/AI_SLOP_AFTER_MOBILE.png"><img src="/comparison-images/AI_SLOP_AFTER_MOBILE.png" width="390" height="844" alt="Open full-size mobile screenshot of the navy and cyan PrintByte homepage with order and sign-in links"></a>
+        </figure>
+      </div>
+    </section>
+    <section aria-labelledby="features"><h2 id="features">What changed</h2>
+      <table>
+          <thead><tr><th scope="col">Criterion</th><th scope="col">Original AI baseline</th><th scope="col">Improved PrintByte</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Currency</th><td>USD, calculated in cents.</td><td>Philippine pesos, calculated in centavos.</td></tr>
+            <tr><th scope="row">Pricing</th><td>Preset paper and binding rates.</td><td>Owner-managed rates with a price snapshot on each order.</td></tr>
+            <tr><th scope="row">Validation</th><td>Browser checks for whole-number page and copy counts.</td><td>Browser and server checks for specifications and permitted order changes.</td></tr>
+            <tr><th scope="row">Data persistence</th><td>Settings reset on refresh.</td><td>SQLite stores orders and their price breakdown.</td></tr>
+            <tr><th scope="row">Authentication</th><td>Standalone form without sign-in.</td><td>Customer, staff, and owner accounts with role-based access.</td></tr>
+            <tr><th scope="row">Order management</th><td>Review dialog and printable order slip.</td><td>Order history and controls to edit, cancel, or delete eligible orders.</td></tr>
+            <tr><th scope="row">Payment integration</th><td>No payment step in the prototype.</td><td>Xendit Test Mode adapter. Integrated settlement has local mock coverage only.</td></tr>
+            <tr><th scope="row">Order tracking</th><td>The slip summarizes the current order.</td><td>Paid jobs enter a FIFO queue and progress through printing and collection.</td></tr>
+            <tr><th scope="row">Collection verification</th><td>No claim step in the prototype.</td><td>Ready orders have a one-time claim code and a QR image with a text fallback.</td></tr>
+            <tr><th scope="row">Business management</th><td>Rates are defined in the calculator script.</td><td>Owners manage staff and rates, view daily sales, and export CSV.</td></tr>
+          </tbody>
+        </table>
+    </section>
+    <section aria-labelledby="tests"><h2 id="tests">What testing showed</h2>
+      <p><strong>Original calculator.</strong> On December 7, Joseph recorded four passes and one partial result. The USD 2.00 and USD 6.00 quotes matched expectations. All four invalid-input scenarios and all six phone usability checks passed. Print preview worked. Refreshing cleared the settings, and there was no saved order history.</p>
+      <p><strong>Improved system.</strong> The local suite passed 69 tests. In manual testing, raising the A4 black-and-white rate from 200 to 300 centavos changed the reference quote from ₱90 to ₱110. Restoring the rate returned it to ₱90. The two calculators use different rates, currencies, and binding options.</p>
+      <p><strong>Pending.</strong> Actual integrated Xendit sandbox settlement, deployed HTTPS verification, and formal peer review.</p>
+      <details><summary>Compare the ten instructor criteria</summary>
+        <table>
+          <thead><tr><th scope="col">Criterion</th><th scope="col">Original AI baseline</th><th scope="col">Improved PrintByte</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Structure</th><td>One HTML page, stylesheet, and browser script.</td><td>Role-specific pages backed by Express routes and a SQLite worker.</td></tr>
+            <tr><th scope="row">Readability</th><td>Named rate tables and a single update function make the estimate traceable.</td><td>Pricing and order rules are separate from the forms that display results.</td></tr>
+            <tr><th scope="row">Validation</th><td>Numeric fields enforce whole numbers from 1 to 9,999.</td><td>Server validates paper, color, binding, pages (1–1,000), and copies (1–100).</td></tr>
+            <tr><th scope="row">Error handling</th><td>Invalid counts hide the estimate and disable review.</td><td>The API returns validation errors. Collection can show a text code when QR generation fails.</td></tr>
+            <tr><th scope="row">Security</th><td>A local calculator with no account or stored customer record.</td><td>Session, role, and ownership checks guard stored orders and management actions.</td></tr>
+            <tr><th scope="row">Accessibility</th><td>Labeled controls, keyboard focus, and a live estimate.</td><td>Labeled forms, skip links, and status text. Formal accessibility audit pending.</td></tr>
+            <tr><th scope="row">Responsiveness</th><td>All six manual phone usability checks passed.</td><td>Eight page states fit desktop, tablet, and phone widths in the Batch 07 browser checks.</td></tr>
+            <tr><th scope="row">Performance</th><td>The browser calculates the estimate locally.</td><td>The server reads current rates for quotes. Comparative timing was not measured.</td></tr>
+            <tr><th scope="row">Tests</th><td>Joseph recorded four passes and one partial result in five manual activities.</td><td>69 automated tests passed locally. The student UI acceptance script also passed in Batch 07.</td></tr>
+            <tr><th scope="row">Documentation</th><td>The form explains its settings, sample prices, and USD estimate.</td><td>Project contracts, batch reports, and the architecture page describe the integrated workflow.</td></tr>
+          </tbody>
+        </table>
+      </details>
+    </section>
+  </main>
+  <footer><div class="shell foot"><strong>PrintByte</strong><span>ELEC 3 · Group 9 · IV-BSIT B</span></div></footer>
+</body>
+</html>

@@ -1,0 +1,22 @@
+.comparison { padding-block: 2.5rem; }
+.comparison header p, .comparison section > p { max-width: 78ch; margin-top: .85rem; }
+.comparison section { margin-top: 2rem; }
+.capture-note { margin-top: 1.5rem; padding: .8rem 1rem; border-left: 3px solid var(--cyan); background: var(--ice); }
+.comparison h2 small { display: inline-block; font-size: .95rem; font-weight: 500; color: var(--muted); letter-spacing: normal; }
+.pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1rem; }
+.pair figure { background: white; border: 1px solid var(--line); border-radius: .7rem; }
+.pair figcaption { padding: .7rem 1rem; border-bottom: 1px solid var(--line); color: var(--navy); }
+.pair a { display: grid; place-items: center; padding: .5rem; }
+.pair img { display: block; width: 100%; height: auto; max-height: 26rem; object-fit: contain; }
+.comparison table { width: 100%; border-collapse: collapse; table-layout: fixed; background: white; }
+.comparison th, .comparison td { padding: .7rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.comparison thead { background: var(--navy); color: white; }
+.comparison th:first-child { width: 22%; }
+.comparison tbody th { color: var(--navy); }
+.comparison details { margin-top: 1.3rem; }
+.comparison summary { color: var(--link); font-weight: 650; cursor: pointer; padding-block: .75rem; }
+@media (max-width: 40rem) {
+  .pair { grid-template-columns: 1fr; }
+  .comparison th, .comparison td { padding: .45rem; font-size: .9rem; }
+  .comparison th:first-child { width: 26%; }
+}
