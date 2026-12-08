@@ -50,8 +50,12 @@ export function createApp({db,appUrl,secret,secure=false,trustProxy=false,paymen
     app.use(express.urlencoded({ extended: false }));
 
     // Serve frontend files from the public directory
-    app.use(express.static(path.join(__dirname, "../public")));
+app.use(express.static(path.join(__dirname, "../public")));
 
+// System architecture documentation page
+app.get("/architecture", (req, res) => {
+    res.sendFile(path.join(__dirname, "../public/architecture.html"));
+});
     // Health check API
     app.get("/api/health", (req, res) => {
         res.status(200).json({

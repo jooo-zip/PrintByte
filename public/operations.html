@@ -1,4 +1,46 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PrintByte operations</title><link rel="stylesheet" href="/operations.css"><script type="module" src="/operations.js"></script><main><nav><a href="/">Home</a> &middot; <a href="/account.html">Account and sign out</a> <a id="myOrders" href="/orders.html" hidden>My orders</a></nav><h1>Print shop operations</h1><p role="status" id="message">Loading account…</p>
-<section id="queuePanel" hidden><h2>Printing queue</h2><button id="refresh">Refresh queue</button><label>Show stage <select id="stage"><option value="all">All stages</option><option>queued</option><option>printing</option><option>ready</option></select></label><div id="queue"></div></section>
-<section id="owner" hidden><h2>Owner tools</h2><form id="staff"><h3>Create staff account</h3><label>Name <input name="name" required></label><label>Email <input type="email" name="email" required></label><label>Temporary password <input name="password" type="password" minlength="8" required></label><button>Create staff</button></form><div id="users"></div><h3>Pricing in centavos</h3><div id="rates"></div><h3>Daily sales</h3><label>Manila date <input type="date" id="date"></label><button id="report">View sales</button><a id="csv" hidden>Download CSV</a><div id="sales"></div></section>
-<section id="customer" hidden><h2>Collect a ready order</h2><label>Order ID <input type="number" min="1" id="claimId"></label><button id="show">Show my claim</button><output id="code"></output><img id="qr" hidden alt="Claim QR code"></section></main></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Shop operations | PrintByte</title>
+  <link rel="icon" href="/printbyte.svg"><link rel="stylesheet" href="/printbyte.css"><link rel="stylesheet" href="/operations.css">
+  <script type="module" src="/operations.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="shell top-inner"><a class="brand" href="/" aria-label="PrintByte home"><img src="/printbyte.svg" alt="" width="39" height="39"><span>Print<span>Byte</span></span></a>
+<nav aria-label="Main navigation"><a href="/">Home</a><a id="myOrders" href="/orders.html" hidden>My orders</a><a class="nav-action" href="/account.html">Account &amp; sign out</a></nav></div></header>
+<main id="main" class="shell workspace">
+  <h1 id="page-heading">Shop operations</h1>
+  <p role="status" id="message">Loading account…</p>
+  <nav id="owner-nav" aria-label="Owner tools" hidden><a href="#queuePanel">Queue</a><a href="#staff-section">Staff</a><a href="#pricing-section">Pricing</a><a href="#sales-section">Sales</a></nav>
+  <section id="queuePanel" class="panel" hidden>
+    <div class="heading-row"><h2>Printing queue</h2><button class="outline" id="refresh">Refresh queue</button></div>
+    <label class="filter">Show stage<select id="stage"><option value="all">All stages</option><option value="queued">Queued</option><option value="printing">Printing</option><option value="ready">Ready</option></select></label>
+    <div id="queue" class="records"></div>
+  </section>
+  <section id="owner" hidden><h2>Owner tools</h2>
+    <div class="owner-grid">
+      <section class="panel" id="staff-section"><h3>Staff accounts</h3>
+        <form id="staff"><label>Name<input name="name" autocomplete="off" required></label>
+          <label>Email<input type="email" name="email" autocomplete="off" required></label>
+          <label>Temporary password<input name="password" type="password" autocomplete="new-password" minlength="8" required></label><button>Create staff</button>
+        </form>
+        <details><summary>Manage staff accounts</summary><div id="users" class="records"></div></details>
+      </section>
+      <section class="panel" id="pricing-section"><h3>Printing &amp; binding rates</h3>
+        <p>Enter whole centavos. 100 centavos equals ₱1.</p><div id="rates" class="records"></div>
+      </section>
+      <section class="panel" id="sales-section"><h3>Daily sales</h3>
+        <label>Manila date<input type="date" id="date"></label><div class="actions"><button id="report">View sales</button><a id="csv" hidden>Download CSV</a></div><div id="sales" class="records"></div>
+      </section>
+    </div>
+  </section>
+  <section id="customer" class="panel" hidden><h2>Collect a ready order</h2>
+    <p>Find the order ID in your order history. Show the QR image or the text code to staff at collection.</p>
+    <label>Order ID<input type="number" min="1" id="claimId"></label><button id="show">Show my claim</button>
+    <output id="code" aria-label="Text claim code"></output><img id="qr" hidden alt="One-time claim QR code">
+  </section>
+</main>
+<footer><div class="shell foot"><strong>PrintByte</strong><span>ELEC 3 · Group 9 · IV-BSIT B</span></div></footer>
+</body></html>

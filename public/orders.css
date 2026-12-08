@@ -1,10 +1,14 @@
-* { box-sizing:border-box }
-body { margin:0; background:#f4f7fa; color:#182a3a; font:1rem/1.5 system-ui,sans-serif }
-main { max-width:50rem; margin:auto; padding:2rem 1rem }
-header { font-weight:700; color:#18586e }
-fieldset,article { border:1px solid #a4b4bf; background:white; border-radius:.6rem; padding:1rem }
-fieldset { display:grid; gap:1rem; grid-template-columns:repeat(auto-fit,minmax(12rem,1fr)) }
-label { display:grid; gap:.25rem } input,select,button { padding:.6rem; font:inherit }
-button { color:white; background:#17546b; border:0; border-radius:.35rem; cursor:pointer }
-button:disabled { opacity:.55; cursor:default } article { margin:.8rem 0; overflow-wrap:anywhere } article button { margin:.25rem }
-:focus-visible { outline:3px solid #af5614; outline-offset:2px }
+.order-grid { grid-template-columns: minmax(0,1.45fr) minmax(0,1fr); }
+fieldset { border: 0; padding: 0; margin: 0; }
+legend { padding: 0; margin-bottom: 1rem; font-size: 1.45rem; }
+.fields { display: grid; gap: .85rem 1rem; grid-template-columns: repeat(2,minmax(0,1fr)); }
+.fields .wide { grid-column: 1/-1; }
+fieldset .actions { margin-top: 1.3rem; }
+.estimate { background: var(--navy); color: white; border-top: 4px solid var(--cyan); }
+.estimate h2, .estimate p { color: #dfedf5; }
+.estimate h2 { font-size: 1.2rem; }
+#quote-total { font-size: clamp(2rem,5vw,3.1rem); letter-spacing: -.05em; overflow-wrap: anywhere; }
+.formula { font-size: .92rem; border-top: 1px solid #415873; margin-top: 1.1rem; padding-top: .85rem; }
+#history article { display: grid; gap: .45rem; }
+#history .actions:empty { display: none; }
+@media (max-width: 39rem) { .order-grid { grid-template-columns: 1fr; } }

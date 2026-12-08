@@ -11,8 +11,11 @@ async function work(fn) {
     try { await fn(); el("message").textContent = "Updated."; } catch (e) { el("message").textContent = e.message; } finally { busy = false; }
 }
 function card(parent, text) {
-    const node = document.createElement("article"); node.textContent = text; parent.append(node); return node;
+    const node = document.createElement("article"); node.className = "record"; node.textContent = text; parent.append(node); return node;
 }
+const sourceLabels = { seed: "Seeded demonstration", provider: "Xendit Test Mode" };
+const money = centavos => new Intl.NumberFormat("en-PH", {style:"currency", currency:"PHP"}).format(centavos / 100);
+const colorLabel = mode => mode === "bw" ? "Black and white" : "Color";
 function button(parent, label, fn) {
     const b = document.createElement("button"); b.textContent = label; b.onclick = () => work(fn); parent.append(b);
 }
@@ -22,12 +25,27 @@ async function queue() {
     const filteredRows = filterQueue(rows, el("stage").value);
     if (!filteredRows.length) card(panel, "Queue is empty.");
     for (const row of filteredRows) {
-        const c = card(panel, [row.filename, row.paperSize, row.colorMode, row.pages + " pages", row.copies + " copies", row.bindingType, row.status, row.source, row.paidAt].join(" · "));
+        const c = card(panel, "");
+        const heading = document.createElement("div");
+        heading.className = "heading-row";
+        const title = document.createElement("h3");
+        title.textContent = row.filename;
+        const stage = document.createElement("span");
+        stage.className = "badge"; stage.textContent = row.status;
+        heading.append(title, stage);
+        const specs = document.createElement("p");
+        specs.textContent = [row.paperSize.toUpperCase(), colorLabel(row.colorMode), row.pages + " pages",
+            row.copies + " copies", row.bindingType === "none" ? "Unbound" : row.bindingType + " binding"].join(" · ");
+        const payment = document.createElement("p");
+        payment.textContent = "Order " + row.id + " · " + sourceLabels[row.source] + " · Paid " +
+            new Date(row.paidAt).toLocaleString("en-PH", {timeZone:"Asia/Manila"}) + " (Manila)";
+        c.append(heading, specs, payment);
         if (row.status === "ready") {
             const code = document.createElement("input");
             code.setAttribute("aria-label", "Claim code for Order " + row.id);
             code.placeholder = "Enter 32-character claim code";
-            c.append(code);
+            const label = document.createElement("label");
+            label.textContent = "Claim code"; label.append(code); c.append(label);
 
             button(c, "Complete claim", async () => {
                 if (!isValidClaimCode(code.value)) {
@@ -63,8 +81,16 @@ async function staff() {
 async function rates() {
     const panel = el("rates"); panel.replaceChildren();
     for (const rate of await api("pricing")) {
-        const c = card(panel, [rate.paperSize, rate.colorMode, rate.bindingType].filter(Boolean).join(" "));
-        const input = document.createElement("input"); input.type = "number"; input.min = "0"; input.value = rate.amountCentavos; input.setAttribute("aria-label", "Amount in centavos"); c.append(input);
+        const c = card(panel, "");
+        const label = document.createElement("label");
+        const rateName = rate.paperSize ? rate.paperSize.toUpperCase() + " · " + colorLabel(rate.colorMode)
+            : (rate.bindingType === "none" ? "No binding" : rate.bindingType + " binding");
+        label.textContent = rateName + " (centavos)";
+        const input = document.createElement("input"); input.type = "number"; input.min = "0"; input.value = rate.amountCentavos;
+        const equivalent = document.createElement("small");
+        equivalent.textContent = money(rate.amountCentavos);
+        input.oninput = () => { equivalent.textContent = input.value && input.checkValidity() ? money(input.valueAsNumber) : ""; };
+        label.append(input, equivalent); c.append(label);
         button(c, "Save rate", async () => { if (!input.value || !input.checkValidity()) throw Error("Enter whole centavos."); await api("pricing/" + rate.id, "PUT", { amountCentavos: Number(input.value) }); await rates(); });
     }
 }
@@ -73,9 +99,9 @@ el("staff").onsubmit = e => { e.preventDefault(); work(async () => { await api("
 el("report").onclick = () => work(async () => {
     const query = "?date=" + encodeURIComponent(el("date").value), r = await api("reports/sales" + query);
     const panel = el("sales"); panel.replaceChildren();
-    for (const source of ["seed", "provider"]) card(panel, source + ": " + r[source].count + " payments, PHP " + (r[source].totalCentavos / 100).toFixed(2));
-    card(panel, "Combined including simulated sales: PHP " + (r.totalCentavos / 100).toFixed(2));
-    for (const row of r.rows) card(panel, "Order " + row.orderId + " · " + row.source + " · " + row.amountCentavos + " centavos · " + row.paidAt);
+    for (const source of ["seed", "provider"]) card(panel, sourceLabels[source] + " · " + r[source].count + " payments · " + money(r[source].totalCentavos));
+    card(panel, "Combined total including seeded sales · " + money(r.totalCentavos));
+    for (const row of r.rows) card(panel, "Order " + row.orderId + " · " + sourceLabels[row.source] + " · " + money(row.amountCentavos) + " · " + row.paidAt);
     if (!r.rows.length) card(panel, "No paid transactions.");
     el("csv").href = "/api/reports/sales.csv" + query; el("csv").hidden = false;
 });
@@ -88,8 +114,8 @@ el("show").onclick = () => work(async () => {
 });
 work(async () => {
     const me = await api("auth/me"), role = (me.user ?? me).role;
-    if (role === "customer") { el("myOrders").hidden = false; el("customer").hidden = false; return; }
+    if (role === "customer") { el("page-heading").textContent = "Order collection"; el("myOrders").hidden = false; el("customer").hidden = false; return; }
     if (!["owner", "staff"].includes(role)) throw Error("Sign in to continue.");
     el("queuePanel").hidden = false; await queue();
-    if (role === "owner") { el("owner").hidden = false; await staff(); await rates(); }
+    if (role === "owner") { el("page-heading").textContent = "Owner dashboard"; el("owner-nav").hidden = false; el("owner").hidden = false; await staff(); await rates(); }
 });
