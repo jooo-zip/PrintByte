@@ -1,3 +1,9 @@
+# R01 PDF submission — 2026-12-10
+
+**Verified locally on `feature/print-workflow-revision`.** Customers can submit one PDF per order (5,000,000 bytes), retain or replace it on an eligible edit, and access their own document. The worker enforces a 100,000,000-byte retained-content quota. Schema v2 adds one private document table. Recognized v1 databases migrate without backfilling PDFs or overwriting history. Fresh active samples include fictional PDFs. Order cancellation, deletion and confirmed collection remove the bytes; cancelling checkout retains them.
+
+The disposable-database test run passed all 72 tests with zero failures or skips. The student UI acceptance script passed; npm audit reported zero vulnerabilities. Cases include protected PDF access, the exact file-size limit, replacement rollback, quota, payment locks, retention and repeat startup after migration. Manual browser acceptance for R01 and deployed persistence remain pending. Render Free local SQLite storage is ephemeral. See [database migration](DATABASE_SCHEMA.md) and [order API contract](API_CONTRACTS.md).
+
 # Batch 05 local integration review — 2026-12-07
 
 **VERIFIED manually by Joseph.** The homepage, customer registration/login and order lifecycle worked locally. Staff verified all four queue filters and queued → printing → ready. The customer retrieved a code and an actual QR image. Invalid claims were rejected, a valid claim completed the job, and later code retrieval was denied. Owner staff creation/deactivation, daily sales and CSV download worked. Changing the A4 B&W rate from 200 to 300 centavos moved the reference quote from PHP 90.00 to PHP 110.00; restoring it returned PHP 90.00. Customer access to staff/owner APIs was denied and logout terminated the session.

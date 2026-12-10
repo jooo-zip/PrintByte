@@ -6,6 +6,7 @@ import {createApp} from "../src/app.js";
 import {configuredPayments} from "../src/server.js";
 import {openDatabase,initializeDatabase} from "../src/db/database.js";
 import {qrImage} from "../src/operations/qr.js";
+import {orderForm} from "../test-support/order-form.js";
 
 test("incomplete Test Mode settings disable online payment before a reservation", async () => {
     const base={XENDIT_BUSINESS_ID:"fixture",XENDIT_WEBHOOK_TOKEN:randomUUID(),
@@ -81,8 +82,9 @@ test("real login to paid order, staff queue, customer claim and owner sales with
     await once(server,"listening");
     const base="http://127.0.0.1:"+server.address().port+"/api/";
     async function request(cookie,method,path,body,headers={}) {
-        return fetch(base+path,{method,headers:{origin,"content-type":"application/json",
-            ...(cookie?{cookie}:{}),...headers},body:body && JSON.stringify(body)});
+        const multipart=body instanceof FormData;
+        return fetch(base+path,{method,headers:{origin,...(multipart?{}:{"content-type":"application/json"}),
+            ...(cookie?{cookie}:{}),...headers},body:multipart?body:body && JSON.stringify(body)});
     }
     async function login(email,password){
         const res=await request(null,"POST","auth/login",{email,password});
@@ -96,12 +98,22 @@ test("real login to paid order, staff queue, customer claim and owner sales with
     const staff=await login("staff01@example.invalid","STAFF"+password);
     const owner=await login("owner01@example.invalid","OWNER"+password);
     const spec={paperSize:"a4",colorMode:"bw",bindingType:"soft",pages:10,copies:2};
-    const order={...spec,filename:"Example.pdf"};
+    const order=orderForm(spec);
     assert.equal((await request(customer,"POST","orders",order,{origin:"https://foreign.invalid"})).status,403);
     assert.equal((await (await request(customer,"POST","pricing/quote",spec)).json()).totalCentavos,9000);
     const created=await request(customer,"POST","orders",order);
     assert.equal(created.status,201);
     const {id}=await created.json(), path="orders/"+id;
+    const documentPath=path+"/document";
+    assert.equal((await request(null,"GET",documentPath)).status,401);
+    for(const denied of [other,staff,owner]) assert.equal((await request(denied,"GET",documentPath)).status,404);
+    const pdf=await request(customer,"GET",documentPath);
+    assert.equal(pdf.status,200);
+    assert.equal(pdf.headers.get("content-type"),"application/pdf");
+    assert.match(pdf.headers.get("cache-control"),/private, no-store/);
+    assert.match(pdf.headers.get("content-disposition"),/^inline;.*Example\.pdf/);
+    const bytes=Buffer.from(await pdf.arrayBuffer());
+    assert.ok(bytes.length>0);
     assert.equal((await request(other,"GET",path)).status,404);
     assert.equal((await request(customer,"GET","queue")).status,403);
     assert.equal((await request(staff,"GET","users?role=staff")).status,403);
@@ -118,6 +130,12 @@ test("real login to paid order, staff queue, customer claim and owner sales with
     assert.equal(creates,1);
     const queue=await (await request(staff,"GET","queue")).json();
     assert.equal(queue.filter(row=>row.id===id && row.paidAt===paidAt).length,1);
+    assert.equal(queue.find(row=>row.id===id).hasDocument,true);
+    for(const operator of [staff,owner]){
+        const response=await request(operator,"GET",documentPath);
+        assert.equal(response.status,200);
+        assert.deepEqual(Buffer.from(await response.arrayBuffer()),bytes);
+    }
     for(const status of ["printing","ready"])
         assert.equal((await request(staff,"PATCH",path+"/status",{status})).status,200);
     assert.equal((await request(other,"GET",path+"/claim")).status,404);
@@ -128,6 +146,7 @@ test("real login to paid order, staff queue, customer claim and owner sales with
     assert.deepEqual(Buffer.from(await image.arrayBuffer()),png);
     assert.equal(qrData,code);
     assert.equal((await request(staff,"POST",path+"/claim",{code})).status,200);
+    for(const denied of [customer,staff,owner]) assert.equal((await request(denied,"GET",documentPath)).status,404);
     assert.equal((await request(staff,"POST",path+"/claim",{code})).status,409);
     assert.equal((await (await request(customer,"GET",path)).json()).status,"completed");
     const date=new Date(Date.parse(paidAt)+8*3600000).toISOString().slice(0,10);

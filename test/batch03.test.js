@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {mkdtemp,readFile,rm} from "node:fs/promises";
+import {mkdtemp,rm} from "node:fs/promises";
+import {schema} from "../src/db/worker.js";
+import {samplePdf} from "../src/db/sample-pdf.js";
+import {orderForm} from "../test-support/order-form.js";
 import {tmpdir} from "node:os";
 import path from "node:path";
 import {randomUUID} from "node:crypto";
@@ -16,7 +19,6 @@ import {ordersRouter} from "../src/routes/orders.js";
 
 const specs={paperSize:"a4",colorMode:"bw",bindingType:"soft",pages:10,copies:2};
 const input={...specs,filename:" Sample.pdf "};
-const schema=await readFile(new URL("../src/db/schema.sql",import.meta.url),"utf8");
 async function fixture(t) {
     const dir=await mkdtemp(path.join(tmpdir(),"printbyte-orders-"));
     const dbPath=path.join(dir,"fixture.sqlite");
@@ -33,7 +35,8 @@ async function fixture(t) {
     for(const [type,fee] of Object.entries({none:0,soft:2500,hard:5000})) rate.run("binding",null,null,type,fee,now);
     const db=await openDatabase({dbPath});
     t.after(async()=>{await db.close();sql.close();await rm(dir,{recursive:true,force:true});});
-    const run=(name,args={})=>db.execute(name,{actorId:1,...args});
+    const run=(name,args={})=>db.execute(name,{actorId:1,
+        ...(name==="saveOrder" && !args.orderId ? {pdf:samplePdf(10)} : {}),...args});
     const order=await run("saveOrder",{input});
     const orderId=order.id;
     const state={creates:0,cancels:0,session:null,payment:null};
@@ -218,16 +221,17 @@ test("isolated HTTP routes enforce input, identity, ownership and checkout respo
     const app=express();
     app.use(express.json());
     app.use("/api",ordersRouter({db:f.db,payments:f.payments,
-        identify:(req,res,next)=>{req.user={id:actorId};next();},
+        identify:(req,res,next)=>{req.user={id:actorId,role:actorId===3?"staff":"customer"};next();},
         sameOrigin:(req,res,next)=>req.headers.origin==="https://fixture.invalid"?next():res.sendStatus(403)}));
     const server=app.listen(0,"127.0.0.1");
     await once(server,"listening");
     t.after(()=>new Promise(resolve=>server.close(resolve)));
     const base="http://127.0.0.1:"+server.address().port+"/api/";
     const request=(path,method="GET",body)=>fetch(base+path,{method,headers:{origin:"https://fixture.invalid","content-type":"application/json"},body:body&&JSON.stringify(body)});
-    assert.equal((await request("orders","POST",input)).status,201);
+    const submit=form=>fetch(base+"orders",{method:"POST",headers:{origin:"https://fixture.invalid"},body:form});
+    assert.equal((await submit(orderForm(specs))).status,201);
     assert.equal((await request("pricing/quote","POST",specs)).status,200);
-    assert.equal((await request("orders","POST",{...input,customerId:4})).status,400);
+    assert.equal((await submit(orderForm({...specs,customerId:4}))).status,400);
     assert.equal((await request("orders/invalid")).status,400);
     assert.equal((await fetch(base+"orders",{method:"POST"})).status,403);
     const path="orders/"+f.orderId+"/payments";
@@ -273,9 +277,10 @@ test("invalid key configuration, unsafe checkout URL and unsuccessful payment tr
 
 test("checkout winning an edit race preserves its amount; terminal attempts keep original terms",async t=>{
     const f=await fixture(t);
-    const [checkout,edit]=await Promise.allSettled([f.start(),f.run("saveOrder",{orderId:f.orderId,input:{...input,copies:3}})]);
+    const [checkout,edit]=await Promise.allSettled([f.start(),f.run("saveOrder",{orderId:f.orderId,input:{...input,copies:3},pdf:samplePdf(11)})]);
     assert.equal(checkout.value.code,201);
     assert.equal(edit.reason.code,"CONFLICT");
+    assert.deepEqual(Buffer.from((await f.run("getDocument",{orderId:f.orderId})).contents),samplePdf(10));
     f.state.session.status="CANCELED";
     await assert.rejects(f.start(),{code:"CONFLICT"});
     assert.equal((await f.run("saveOrder",{orderId:f.orderId,input:{...input,copies:3}})).totalCentavos,13500);
@@ -375,4 +380,87 @@ test("ambiguous cancellation keeps the reservation until provider reconciliation
     await assert.rejects(f.start(),{code:"CONFLICT"});
     assert.equal((await f.history())[0].status,"cancelled");
     assert.equal(f.state.creates,1);
+});
+test("multipart limits, file type, contents and replacement preserve the stored job",async t=>{
+    const f=await fixture(t);
+    const app=express();
+    app.use("/api",ordersRouter({db:f.db,identify:(req,res,next)=>{req.user={id:1,role:"customer"};next();},
+        sameOrigin:(req,res,next)=>next()}));
+    const server=app.listen(0,"127.0.0.1");
+    await once(server,"listening");
+    t.after(()=>new Promise(resolve=>server.close(resolve)));
+    const url="http://127.0.0.1:"+server.address().port+"/api/orders/"+f.orderId;
+    const put=form=>fetch(url,{method:"PUT",body:form});
+    const blob=(data,type="application/pdf")=>new Blob([data],{type});
+    for(const [data,name,type] of [
+        ["","empty.pdf"], ["an image","bad.pdf"], ["%PDF-1.4\ntruncated","truncated.pdf"],
+        [samplePdf(1),"wrong.png"], [samplePdf(1),"wrong.pdf","text/plain"], [samplePdf(1),"bad|name.pdf"]
+    ]) assert.equal((await put(orderForm(specs,blob(data,type),name))).status,400);
+    const twice=orderForm(specs);
+    twice.append("document",blob(samplePdf(2)),"two.pdf");
+    assert.equal((await put(twice)).status,400);
+    const unexpected=orderForm(specs,null);
+    unexpected.append("other",blob(samplePdf(1)),"wrong-field.pdf");
+    assert.equal((await put(unexpected)).status,400);
+    const over=orderForm(specs,blob(Buffer.alloc(5000001)),"large.pdf");
+    assert.equal((await put(over)).status,413);
+    assert.equal((await fetch(url.replace(/\/\d+$/,""),{method:"POST",body:orderForm(specs,null)})).status,400);
+    const getBytes=async()=>Buffer.from(await (await fetch(url+"/document")).arrayBuffer());
+    assert.deepEqual(await getBytes(),samplePdf(10));
+    assert.equal((await put(orderForm({...specs,copies:3},null))).status,200);
+    assert.deepEqual(await getBytes(),samplePdf(10));
+    const replaced=await put(orderForm(specs,blob(samplePdf(2)),"Résumé.pdf"));
+    assert.equal(replaced.status,200);
+    const saved=await replaced.json();
+    assert.equal(saved.filename,"Résumé.pdf");
+    assert.equal(saved.hasDocument,true);
+    assert.equal(saved.totalCentavos,9000);
+    assert.equal(saved.contents,undefined);
+    assert.deepEqual(await getBytes(),samplePdf(2));
+    const original=samplePdf(2);
+    const atLimit=Buffer.concat([original.subarray(0,-6),Buffer.alloc(5000000-original.length,32),original.subarray(-6)]);
+    assert.equal((await put(orderForm(specs,blob(atLimit),"limit.pdf"))).status,200);
+    assert.deepEqual(await getBytes(),atLimit);
+});
+
+test("document quota uses net replacement bytes and terminal order cleanup releases storage",async t=>{
+    const f=await fixture(t);
+    const fill=f.sql.prepare("UPDATE order_documents SET contents=zeroblob(5000000) WHERE order_id=?");
+    for(let i=0;i<20;i++){
+        const row=await f.run("saveOrder",{input});
+        fill.run(row.id);
+    }
+    // Leave exactly enough spare bytes for the original document.
+    const last=f.sql.prepare("SELECT max(order_id) AS id FROM order_documents").get().id;
+    f.sql.prepare("UPDATE order_documents SET contents=zeroblob(?) WHERE order_id=?").run(5000000-samplePdf(10).length,last);
+    const args={orderId:f.orderId,input};
+    await f.run("saveOrder",{...args,pdf:samplePdf(10)});
+    await assert.rejects(f.run("saveOrder",{...args,input:{...input,filename:"new.pdf"},pdf:samplePdf(11)}),{code:"CONFLICT"});
+    assert.deepEqual(Buffer.from((await f.run("getDocument",args)).contents),samplePdf(10));
+    assert.equal((await f.run("getOrder",args)).filename,"Sample.pdf");
+    await assert.rejects(f.run("saveOrder",{input}),{code:"CONFLICT"});
+    await f.run("cancelOrder",args);
+    assert.equal((await f.run("getOrder",args)).hasDocument,false);
+    await assert.rejects(f.run("getDocument",args),{code:"MISSING"});
+    const next=await f.run("saveOrder",{input});
+    await f.run("deleteOrder",{orderId:next.id});
+    assert.equal(f.sql.prepare("SELECT count(*) AS n FROM order_documents WHERE order_id=?").get(next.id).n,0);
+});
+
+test("filename-only order requires an attachment for fresh checkout and existing pending checkout still reconciles",async t=>{
+    const f=await fixture(t);
+    const clear=()=>f.sql.prepare("DELETE FROM order_documents WHERE order_id=?").run(f.orderId);
+    clear();
+    await assert.rejects(f.start(),{code:"CONFLICT"});
+    assert.equal((await f.history()).length,0);
+    await f.run("saveOrder",{orderId:f.orderId,input,pdf:samplePdf(10)});
+    const first=await f.start();
+    await f.payments.cancelCheckout(1,f.orderId,first.body.attemptRef);
+    assert.equal((await f.run("getOrder",{orderId:f.orderId})).hasDocument,true);
+    await f.start();
+    clear(); // Represents a pending v1 reservation carried through migration.
+    assert.equal((await f.start()).code,200);
+    f.state.session.status="EXPIRED";
+    await assert.rejects(f.start(),{code:"CONFLICT"});
+    assert.equal((await f.history())[0].status,"failed");
 });

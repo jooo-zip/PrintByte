@@ -36,6 +36,7 @@ async function queue() {
         const specs = document.createElement("p");
         specs.textContent = [row.paperSize.toUpperCase(), colorLabel(row.colorMode), row.pages + " pages",
             row.copies + " copies", row.bindingType === "none" ? "Unbound" : row.bindingType + " binding"].join(" · ");
+        if (!row.hasDocument) specs.append(" · No PDF on file.");
         const payment = document.createElement("p");
         payment.textContent = "Order " + row.id + " · " + sourceLabels[row.source] + " · Paid " +
             new Date(row.paidAt).toLocaleString("en-PH", {timeZone:"Asia/Manila"}) + " (Manila)";

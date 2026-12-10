@@ -1,14 +1,13 @@
 import { afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
-import { readFile, mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { DatabaseSync, constants } from "node:sqlite";
 import { openDatabase } from "../src/db/database.js";
-import { initializeConnection } from "../src/db/worker.js";
+import { initializeConnection, schema } from "../src/db/worker.js";
 import { randomBytes } from "node:crypto";
 
-const schema = await readFile(new URL("../src/db/schema.sql", import.meta.url), "utf8");
 const date = "2026-12-06T00:00:00.000Z";
 const hash = "x".repeat(60); // Schema-only fixture. Seed tests verify real bcrypt hashes.
 let sql;
@@ -27,9 +26,9 @@ function order(customer = 1, filename = "test.pdf") {
         .run(customer, filename, date, date).lastInsertRowid;
 }
 
-test("schema has five STRICT tables, normalized unique accounts and UTC dates", () => {
+test("schema has six STRICT tables, normalized unique accounts and UTC dates", () => {
     const tables = sql.prepare("SELECT strict FROM pragma_table_list WHERE name NOT LIKE 'sqlite_%'").all();
-    assert.equal(tables.length, 5);
+    assert.equal(tables.length, 6);
     assert.ok(tables.every(row => row.strict === 1));
     const insert = sql.prepare("INSERT INTO users(name,email,password_hash,role,created_at) VALUES('Sample',?,?,?,?)");
     for (const [email, role, time] of [

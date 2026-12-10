@@ -16,7 +16,8 @@
     <form class="panel" id="specs"><fieldset disabled>
       <legend>Printing specifications</legend>
       <div class="fields">
-        <label class="wide">Filename only<input name="filename" required maxlength="255" placeholder="Example.pdf"></label>
+        <label class="wide">PDF document (up to 5 MB)<input type="file" name="document" accept=".pdf,application/pdf" required aria-describedby="document-note"></label>
+        <small class="wide" id="document-note">Choose one PDF and enter its page count below.</small>
         <label>Paper size<select name="paperSize"><option value="a4">A4</option><option value="short">Short</option><option value="long">Long</option></select></label>
         <label>Color<select name="colorMode"><option value="bw">Black and white</option><option value="color">Color</option></select></label>
         <label>Pages<input type="number" name="pages" min="1" max="1000" value="1" required></label>

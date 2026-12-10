@@ -6,7 +6,9 @@ import { isOperationsAction, runOperations } from "../operations/store.js";
 import { authOperations } from "./auth-operations.js";
 import { executeFeature, isFeatureOperation } from "./feature-operations.js";
 
-const schema = await readFile(new URL("./schema.sql", import.meta.url), "utf8");
+const schemaV1 = await readFile(new URL("./schema.sql", import.meta.url), "utf8");
+const addDocuments = await readFile(new URL("./order-documents.sql", import.meta.url), "utf8");
+export const schema = schemaV1 + "\n" + addDocuments;
 
 function condition(code, message) {
     return Object.assign(new Error(message), { code, publicMessage: message });
@@ -37,14 +39,19 @@ export function initializeConnection(connection) {
         if (version === 0 && objects.length === 0 && !connection.prepare("PRAGMA application_id").get().application_id) {
             connection.exec(schema);
             insertSamples(connection);
-            connection.exec("PRAGMA user_version = 1");
+            connection.exec("PRAGMA user_version = 2");
             seedStatus = "inserted";
         } else {
-            // Version one is installed with all samples in one commit. Reject drift, including missing indexes.
+            // Only upgrade an exact v1 database. Legacy filenames provide no document bytes.
             const normalize = (sql) => sql.trim().replace(/\r\n/g, "\n").replace(/;$/, "");
-            const expected = new Set(schema.split(/;\s*(?=CREATE )/).map(normalize));
-            if (version !== 1 || objects.length !== expected.size || objects.some(({ sql }) => !expected.has(normalize(sql)))) {
+            const definition = version === 1 ? schemaV1 : schema;
+            const expected = new Set(definition.split(/;\s*(?=CREATE )/).map(normalize));
+            if (![1,2].includes(version) || objects.length !== expected.size || objects.some(({ sql }) => !expected.has(normalize(sql)))) {
                 throw condition("INCOMPATIBLE_SCHEMA", "Unrecognized or incomplete database schema (version " + version + ", " + objects.length + " objects).");
+            }
+            if (version === 1) {
+                connection.exec(addDocuments);
+                connection.exec("PRAGMA user_version = 2");
             }
         }
         const actual = counts(connection);
@@ -53,7 +60,7 @@ export function initializeConnection(connection) {
             throw condition("PARTIAL_DATA", "Incomplete foundation data. Observed counts " + JSON.stringify(actual));
         }
         connection.exec("COMMIT");
-        return { schemaVersion: 1, seedStatus, counts: actual };
+        return { schemaVersion: 2, seedStatus, counts: actual };
     } catch (error) {
         connection.exec("ROLLBACK");
         throw error;

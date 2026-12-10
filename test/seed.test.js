@@ -37,6 +37,17 @@ test("concurrent initializers seed once, return actual counts and preserve later
         const sql = new DatabaseSync(dbPath);
         try {
             assert.deepEqual(sql.prepare("PRAGMA foreign_key_check").all(),[]);
+            assert.equal(sql.prepare("PRAGMA user_version").get().user_version,2);
+            const samples = sql.prepare("SELECT pages,status,contents FROM job_orders LEFT JOIN order_documents ON order_id=id").all();
+            for (const row of samples) {
+                if (row.status === "completed") assert.equal(row.contents,null);
+                else {
+                    const pdf = Buffer.from(row.contents).toString("ascii");
+                    assert.ok(pdf.startsWith("%PDF-1.4") && pdf.endsWith("%%EOF\n"));
+                    assert.equal(pdf.match(/\/Type \/Page\b/g).length,row.pages);
+                    assert.ok(pdf.includes("/Count " + row.pages + " "));
+                }
+            }
             const accounts = sql.prepare("SELECT email,role,password_hash FROM users ORDER BY id").all();
             assert.equal(new Set(accounts.map(row => bcrypt.getSalt(row.password_hash))).size,60);
             for (const {role,password_hash} of accounts) {
@@ -169,7 +180,7 @@ test("two fresh databases accept the same role passwords across a session-secret
     }
 });
 
-test("a populated database reopens without demo credentials and preserves prior hashes and records", async t => {
+test("recognized v1 migrates once without fabricating documents and v2 reopens without demo credentials", async t => {
     const dbPath = await fixture(t);
     const first = await openDatabase({ dbPath });
     try {
@@ -186,6 +197,8 @@ test("a populated database reopens without demo credentials and preserves prior 
             table => sql.prepare("SELECT * FROM " + table + " ORDER BY rowid").all()
         );
         const before = JSON.stringify(readRows());
+        // Remove only the v2 addition in this disposable fixture, restoring the original v1 definition.
+        sql.exec("DROP TABLE order_documents; PRAGMA user_version=1");
         for (const [role,password] of Object.entries(passwords)) {
             process.env[`DEMO_${role.toUpperCase()}_PASSWORD`] = password + "changed";
         }
@@ -197,6 +210,8 @@ test("a populated database reopens without demo credentials and preserves prior 
             try {
                 const result = await initializeDatabase(reopened);
                 assert.equal(result.seedStatus, "skipped");
+                assert.equal(result.schemaVersion,2);
+                assert.equal(sql.prepare("SELECT count(*) AS n FROM order_documents").get().n,0);
                 assert.deepEqual(result.counts, target);
             } finally {
                 await reopened.close();

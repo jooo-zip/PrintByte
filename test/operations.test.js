@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {DatabaseSync} from "node:sqlite";
-import {readFile} from "node:fs/promises";
+import {schema} from "../src/db/worker.js";
 import {randomBytes} from "node:crypto";
 import {runOperations,dayBounds} from "../src/operations/store.js";
 import {qrImage} from "../src/operations/qr.js";
@@ -10,7 +10,6 @@ import {operationsRouter} from "../src/operations/routes.js";
 import express from "express";
 import bcrypt from "bcryptjs";
 
-const schema=await readFile(new URL("../src/db/schema.sql",import.meta.url),"utf8");
 const start="2020-12-05T16:00:00.000Z",end="2020-12-06T16:00:00.000Z",created="2020-12-01T00:00:00.000Z";
 function fixture(t) {
     const db=new DatabaseSync(":memory:");db.exec("PRAGMA foreign_keys=ON");db.exec(schema);t.after(()=>db.close());

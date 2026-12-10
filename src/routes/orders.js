@@ -1,6 +1,7 @@
 import {Router} from "express";
 import {requireValue,validInteger} from "../services/pricing.js";
 import {paymentService} from "../services/payments.js";
+import {saveUpload} from "./order-upload.js";
 
 // Browser routes use the shared session. The webhook authenticates independently.
 export function ordersRouter({db,identify,sameOrigin,payments=paymentService({db})}) {
@@ -28,7 +29,12 @@ export function ordersRouter({db,identify,sameOrigin,payments=paymentService({db
                     req.body.attemptRef.length>0,"INVALID","Supply the checkout attempt reference.");
                 return res.json(await payments.cancelCheckout(actorId,args.orderId,req.body.attemptRef));
             }
-            const result=await db.execute(operation,args);
+            const result=operation==="saveOrder" ? await saveUpload(req,res,db,args) : await db.execute(operation,args);
+            if (operation==="getDocument") {
+                res.attachment(result.filename);
+                res.set("Content-Disposition", res.get("Content-Disposition").replace(/^attachment/, "inline"));
+                return res.set("Cache-Control","private, no-store").type("application/pdf").send(Buffer.from(result.contents));
+            }
             if (code===204) return res.status(code).end();
             res.status(code).json(result);
         });
@@ -38,6 +44,7 @@ export function ordersRouter({db,identify,sameOrigin,payments=paymentService({db
     route("post","/pricing/quote","quote");
     route("get","/orders","listOrders");
     route("get","/orders/:id","getOrder");
+    route("get","/orders/:id/document","getDocument");
     route("post","/orders","saveOrder",201);
     route("put","/orders/:id","saveOrder");
     route("delete","/orders/:id","deleteOrder",204);
@@ -50,7 +57,7 @@ export function ordersRouter({db,identify,sameOrigin,payments=paymentService({db
         res.status(204).end();
     });
     router.use((error,req,res,next)=>{
-        const status={INVALID:400,UNAUTHORIZED:401,FORBIDDEN:403,MISSING:404,CONFLICT:409,UNAVAILABLE:503}[error.code];
+        const status={INVALID:400,UNAUTHORIZED:401,FORBIDDEN:403,MISSING:404,CONFLICT:409,TOO_LARGE:413,UNAVAILABLE:503}[error.code];
         res.status(status || 500).json({error:status?error.publicMessage:"Request could not be completed."});
     });
     return router;

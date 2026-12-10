@@ -14,8 +14,10 @@ const fields="id,name,email,role,active";
 const actions={
     queue(db) {
         return db.prepare(`SELECT o.id,o.filename,o.paper_size AS paperSize,o.color_mode AS colorMode,o.pages,o.copies,
-          o.binding_type AS bindingType,o.status,o.paid_at AS paidAt,p.source,p.amount_centavos AS amountCentavos
-          FROM job_orders o ${paid} WHERE o.status IN ('queued','printing','ready') ORDER BY o.paid_at,o.id`).all();
+          o.binding_type AS bindingType,o.status,o.paid_at AS paidAt,p.source,p.amount_centavos AS amountCentavos,
+          EXISTS(SELECT 1 FROM order_documents d WHERE d.order_id=o.id) AS hasDocument
+          FROM job_orders o ${paid} WHERE o.status IN ('queued','printing','ready') ORDER BY o.paid_at,o.id`).all()
+            .map(row => ({...row, hasDocument:Boolean(row.hasDocument)}));
     },
     advanceOrder(db,{orderId,status}) {
         check(["printing","ready"].includes(status),"CONFLICT","Choose the next printing stage.");
@@ -39,6 +41,7 @@ const actions={
         check(db.prepare(`UPDATE job_orders SET status='completed',claim_code=NULL,claimed_at=?,updated_at=?
             WHERE id=? AND status='ready' AND claimed_at IS NULL AND claim_code=?
             AND id IN (SELECT o.id FROM job_orders o ${paid})`).run(now,now,orderId,code).changes,"CONFLICT","Invalid or used claim.");
+        db.prepare("DELETE FROM order_documents WHERE order_id=?").run(orderId);
         return {id:orderId,status:"completed"};
     },
     salesForDay(db,{date}) {
