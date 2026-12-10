@@ -22,5 +22,7 @@ Customers enter the page count manually. Quotes need only print specifications. 
 
 The shop-wide 100 MB limit counts retained PDF bytes, including active fictional samples. Customers can retrieve their own documents. Staff and owners can retrieve documents for eligible paid jobs. Order cancellation, deletion and confirmed collection remove the contents. Cancelling checkout alone retains them. Basic file checks do not detect malware or count pages.
 
+Staff and owners open a paid queue job’s PDF in a new tab and print from the browser viewer. Opening or closing the tab, reopening the document, and printing or cancelling in the dialog leave the order stage unchanged. The operator checks the physical output before marking the job ready. Collection still requires the claim code.
+
 ## Reports
 Daily sales count/total from verified paid transactions, not queued/printed/completed status, using Asia/Manila day boundaries with UTC stored timestamps. Date input valid YYYY-MM-DD; avoid double counting, label seeded demo records vs actual test provider confirmations. Owner CSV export using node:fs callback or async fs in real export flow; safe CSV escaping including spreadsheet formula prevention; avoid exposing unnecessary PII. No permanent files with sensitive data in Git. Sample seed transactions represent fictional demo data; no fabricated provider references presented as real Xendit payments.

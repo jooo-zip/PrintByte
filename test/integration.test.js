@@ -136,8 +136,13 @@ test("real login to paid order, staff queue, customer claim and owner sales with
         assert.equal(response.status,200);
         assert.deepEqual(Buffer.from(await response.arrayBuffer()),bytes);
     }
-    for(const status of ["printing","ready"])
+    assert.equal((await (await request(customer,"GET",path)).json()).status,"queued");
+    for(const status of ["printing","ready"]) {
         assert.equal((await request(staff,"PATCH",path+"/status",{status})).status,200);
+        for(const operator of [staff,owner])
+            assert.equal((await request(operator,"GET",documentPath)).status,200);
+        assert.equal((await (await request(customer,"GET",path)).json()).status,status);
+    }
     assert.equal((await request(other,"GET",path+"/claim")).status,404);
     assert.equal((await request(staff,"GET",path+"/claim")).status,403);
     const {code}=await (await request(customer,"GET",path+"/claim")).json();

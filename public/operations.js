@@ -41,6 +41,14 @@ async function queue() {
         payment.textContent = "Order " + row.id + " · " + sourceLabels[row.source] + " · Paid " +
             new Date(row.paidAt).toLocaleString("en-PH", {timeZone:"Asia/Manila"}) + " (Manila)";
         c.append(heading, specs, payment);
+        if (row.hasDocument) {
+            const link = document.createElement("a");
+            link.href = "/api/orders/" + row.id + "/document";
+            link.target = "_blank";
+            link.rel = "noopener";
+            link.textContent = "Open PDF (new tab)";
+            c.append(link);
+        }
         if (row.status === "ready") {
             const code = document.createElement("input");
             code.setAttribute("aria-label", "Claim code for Order " + row.id);
