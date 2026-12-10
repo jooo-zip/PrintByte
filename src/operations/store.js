@@ -14,9 +14,11 @@ const fields="id,name,email,role,active";
 const actions={
     queue(db) {
         return db.prepare(`SELECT o.id,o.filename,o.paper_size AS paperSize,o.color_mode AS colorMode,o.pages,o.copies,
+          coalesce(s.total_pages,o.pages) AS totalPages,s.page_range AS pageRange,
           o.binding_type AS bindingType,o.status,o.paid_at AS paidAt,p.source,p.amount_centavos AS amountCentavos,
           EXISTS(SELECT 1 FROM order_documents d WHERE d.order_id=o.id) AS hasDocument
-          FROM job_orders o ${paid} WHERE o.status IN ('queued','printing','ready') ORDER BY o.paid_at,o.id`).all()
+          FROM job_orders o ${paid} LEFT JOIN order_page_selections s ON s.order_id=o.id
+          WHERE o.status IN ('queued','printing','ready') ORDER BY o.paid_at,o.id`).all()
             .map(row => ({...row, hasDocument:Boolean(row.hasDocument)}));
     },
     advanceOrder(db,{orderId,status}) {

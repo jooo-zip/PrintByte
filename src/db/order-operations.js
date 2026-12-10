@@ -11,8 +11,9 @@ const projection = `SELECT id,customer_id AS customerId,filename,paper_size AS p
     EXISTS(SELECT 1 FROM order_documents d WHERE d.order_id=job_orders.id) AS hasDocument,
     binding_type AS bindingType,pages,copies,paper_rate_centavos AS paperRateCentavos,binding_rate_centavos AS bindingRateCentavos,
     total_centavos AS totalCentavos,'PHP' AS currency,status,created_at AS createdAt,updated_at AS updatedAt,paid_at AS paidAt,
-    coalesce((SELECT status FROM payments WHERE order_id=job_orders.id ORDER BY id DESC LIMIT 1),'unpaid') AS paymentStatus
-    FROM job_orders`;
+    coalesce((SELECT status FROM payments WHERE order_id=job_orders.id ORDER BY id DESC LIMIT 1),'unpaid') AS paymentStatus,
+    coalesce(s.total_pages,pages) AS totalPages,s.page_range AS pageRange
+    FROM job_orders LEFT JOIN order_page_selections s ON s.order_id=job_orders.id`;
 
 function scope(user) {
     if (user.role === "customer") return ["customer_id=?",user.id];
@@ -48,8 +49,7 @@ export const orderOperations = {
     },
     quote(db,{actorId,input}) {
         actor(db,actorId,"customer");
-        validateSpecs(input);
-        return price(db,input);
+        return price(db,validateSpecs(input));
     },
     listOrders(db,{actorId}) {
         const [filter,...args] = scope(actor(db,actorId));
@@ -78,7 +78,7 @@ export const orderOperations = {
         } else {
             requireValue(pdf,"INVALID","Select one PDF document.");
         }
-        validateSpecs(input,true);
+        input = validateSpecs(input,true);
         if (pdf) {
             requireValue(pdf instanceof Uint8Array && pdf.length > 0 && pdf.length <= 5000000,
                 "INVALID","Select a nonempty PDF up to 5 MB.");
@@ -100,6 +100,13 @@ export const orderOperations = {
         } else {
             db.prepare(`UPDATE job_orders SET filename=?,paper_size=?,color_mode=?,binding_type=?,pages=?,copies=?,
                 paper_rate_centavos=?,binding_rate_centavos=?,total_centavos=?,updated_at=? WHERE id=?`).run(...values,orderId);
+        }
+        if (input.pageRange) {
+            db.prepare(`INSERT INTO order_page_selections(order_id,total_pages,page_range) VALUES(?,?,?)
+                ON CONFLICT(order_id) DO UPDATE SET total_pages=excluded.total_pages,page_range=excluded.page_range`)
+                .run(orderId,input.totalPages,input.pageRange);
+        } else {
+            db.prepare("DELETE FROM order_page_selections WHERE order_id=?").run(orderId);
         }
         if (pdf) db.prepare("INSERT INTO order_documents(order_id,contents) VALUES(?,?) ON CONFLICT(order_id) DO UPDATE SET contents=excluded.contents")
             .run(orderId,pdf);

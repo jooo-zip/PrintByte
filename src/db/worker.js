@@ -8,7 +8,9 @@ import { executeFeature, isFeatureOperation } from "./feature-operations.js";
 
 const schemaV1 = await readFile(new URL("./schema.sql", import.meta.url), "utf8");
 const addDocuments = await readFile(new URL("./order-documents.sql", import.meta.url), "utf8");
-export const schema = schemaV1 + "\n" + addDocuments;
+const schemaV2 = schemaV1 + "\n" + addDocuments;
+const addPageSelections = await readFile(new URL("./order-page-selections.sql", import.meta.url), "utf8");
+export const schema = schemaV2 + "\n" + addPageSelections;
 
 function condition(code, message) {
     return Object.assign(new Error(message), { code, publicMessage: message });
@@ -39,19 +41,21 @@ export function initializeConnection(connection) {
         if (version === 0 && objects.length === 0 && !connection.prepare("PRAGMA application_id").get().application_id) {
             connection.exec(schema);
             insertSamples(connection);
-            connection.exec("PRAGMA user_version = 2");
+            connection.exec("PRAGMA user_version = 3");
             seedStatus = "inserted";
         } else {
-            // Only upgrade an exact v1 database. Legacy filenames provide no document bytes.
+            // Upgrade only known schemas. Historical page counts and document bytes stay intact.
             const normalize = (sql) => sql.trim().replace(/\r\n/g, "\n").replace(/;$/, "");
-            const definition = version === 1 ? schemaV1 : schema;
+            const definition = [schemaV1,schemaV2,schema][version - 1];
+            if (!definition) throw condition("INCOMPATIBLE_SCHEMA", "Unrecognized database version.");
             const expected = new Set(definition.split(/;\s*(?=CREATE )/).map(normalize));
-            if (![1,2].includes(version) || objects.length !== expected.size || objects.some(({ sql }) => !expected.has(normalize(sql)))) {
+            if (objects.length !== expected.size || objects.some(({ sql }) => !expected.has(normalize(sql)))) {
                 throw condition("INCOMPATIBLE_SCHEMA", "Unrecognized or incomplete database schema (version " + version + ", " + objects.length + " objects).");
             }
-            if (version === 1) {
-                connection.exec(addDocuments);
-                connection.exec("PRAGMA user_version = 2");
+            if (version === 1) connection.exec(addDocuments);
+            if (version < 3) {
+                connection.exec(addPageSelections);
+                connection.exec("PRAGMA user_version = 3");
             }
         }
         const actual = counts(connection);
@@ -60,7 +64,7 @@ export function initializeConnection(connection) {
             throw condition("PARTIAL_DATA", "Incomplete foundation data. Observed counts " + JSON.stringify(actual));
         }
         connection.exec("COMMIT");
-        return { schemaVersion: 2, seedStatus, counts: actual };
+        return { schemaVersion: 3, seedStatus, counts: actual };
     } catch (error) {
         connection.exec("ROLLBACK");
         throw error;

@@ -1,3 +1,4 @@
+import { printDetails, selectPages } from "./page-selection.js";
 const el=id=>document.getElementById(id);
 const form=el("specs"), fields=form.querySelector("fieldset");
 const money=n=>new Intl.NumberFormat("en-PH",{style:"currency",currency:"PHP"}).format(n/100);
@@ -20,9 +21,21 @@ function specs(){
     const data=new FormData(form);
     data.delete("document");
     const input=Object.fromEntries(data);
-    return {...input,pages:Number(input.pages),copies:Number(input.copies)};
+    return {...input,totalPages:Number(input.totalPages),copies:Number(input.copies)};
 }
 function clearQuote() {
+    const {totalPages, pageMode, pageRange} = form.elements;
+    const custom = pageMode.value === "custom";
+    el("range-label").hidden = !custom;
+    pageRange.disabled = !custom;
+    pageRange.setCustomValidity("");
+    try {
+        const selection = selectPages(Number(totalPages.value),pageMode.value,custom ? pageRange.value : undefined);
+        el("page-count").textContent = "Pages to print per copy: " + selection.pages;
+    } catch (error) {
+        el("page-count").textContent = error.message;
+        if (custom) pageRange.setCustomValidity(error.message);
+    }
     el("quote-total").textContent = "—";
     el("breakdown").textContent = "Calculate the price to see your total in pesos.";
 }
@@ -31,11 +44,12 @@ el("stop-edit").onclick=reset;
 form.oninput=clearQuote;
 el("quote").onclick=()=>act(async()=>{
     const input=specs();
+    const selection=selectPages(input.totalPages,input.pageMode,input.pageRange);
     const q=await api("pricing/quote","POST",input);
     const current = specs();
     if (Object.keys(input).some(key => current[key] !== input[key])) return "Specifications changed. Recalculate the price.";
     el("quote-total").textContent = money(q.totalCentavos);
-    el("breakdown").textContent="("+money(q.paperRateCentavos)+" × "+input.pages+" pages + "+money(q.bindingRateCentavos)+" binding) × "+input.copies+" copies";
+    el("breakdown").textContent="("+money(q.paperRateCentavos)+" × "+selection.pages+" pages + "+money(q.bindingRateCentavos)+" binding) × "+input.copies+" copies";
     return "Price ready.";
 });
 form.onsubmit=e=>{e.preventDefault();act(async()=>{
@@ -65,7 +79,9 @@ async function refresh(){
         const summary=document.createElement("p");
         summary.textContent=money(o.totalCentavos)+" · Payment: "+o.paymentStatus;
         const actions=document.createElement("div"); actions.className="actions";
-        card.append(heading,summary,actions); history.append(card);
+        const details=document.createElement("p");
+        details.textContent=printDetails(o);
+        card.append(heading,details,summary,actions); history.append(card);
         if (o.hasDocument) {
             const link=document.createElement("a");
             link.href="/api/"+path+"/document"; link.textContent="Open PDF"; link.target="_blank"; link.rel="noopener";
@@ -81,7 +97,9 @@ async function refresh(){
         if(o.status!=="awaiting_payment") continue;
         if(!["pending","paid"].includes(o.paymentStatus)){
             action("Edit",()=>{editing=o.id;form.reset();
-                for(const input of form.querySelectorAll("[name]")) if(input.type!=="file") input.value=o[input.name];
+                for(const name of ["paperSize","colorMode","totalPages","copies","bindingType"]) form.elements[name].value=o[name];
+                form.elements.pageMode.value=o.pageRange ? "custom" : "all";
+                form.elements.pageRange.value=o.pageRange ?? "";
                 form.elements.document.required=false;
                 el("document-note").textContent=o.hasDocument?"Current PDF: "+o.filename+". Leave the picker empty to keep it.":"No PDF on file. Attach one before checkout.";
                 clearQuote();el("save").textContent="Save changes";el("stop-edit").hidden=false;form.elements.document.focus();return "Editing "+o.filename;});

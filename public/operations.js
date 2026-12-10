@@ -1,4 +1,5 @@
 import { filterQueue } from "./queue-filter.js";
+import { printDetails } from "./page-selection.js";
 import { isValidClaimCode } from "./claim-validation.js";
 import { createClaimScanner } from "./claim-scanner.js";
 import { formatPesos, savePesoRate } from "./owner-pricing.js";
@@ -42,20 +43,22 @@ async function queue() {
         stage.className = "badge"; stage.textContent = row.status;
         heading.append(title, stage);
         const specs = document.createElement("p");
-        specs.textContent = [row.paperSize.toUpperCase(), colorLabel(row.colorMode), row.pages + " pages",
-            row.copies + " copies", row.bindingType === "none" ? "Unbound" : row.bindingType + " binding"].join(" · ");
+        specs.textContent = printDetails(row);
         if (!row.hasDocument) specs.append(" · No PDF on file.");
         const payment = document.createElement("p");
         payment.textContent = "Order " + row.id + " · " + sourceLabels[row.source] + " · Paid " +
             new Date(row.paidAt).toLocaleString("en-PH", {timeZone:"Asia/Manila"}) + " (Manila)";
         c.append(heading, specs, payment);
+        const actions = document.createElement("div");
+        actions.className = "actions";
+        c.append(actions);
         if (row.hasDocument) {
             const link = document.createElement("a");
             link.href = "/api/orders/" + row.id + "/document";
             link.target = "_blank";
             link.rel = "noopener";
             link.textContent = "Open PDF (new tab)";
-            c.append(link);
+            actions.append(link);
         }
         if (row.status === "ready") {
             const code = document.createElement("input");
@@ -75,9 +78,12 @@ async function queue() {
             notice.setAttribute("role", "status");
             const controls = { input: code, toggle, video, notice };
             toggle.onclick = () => scanner.scan(controls);
-            c.append(toggle, video, notice);
+            const claimActions = document.createElement("div");
+            claimActions.className = "actions";
+            claimActions.append(toggle);
+            c.append(claimActions, video, notice);
 
-            button(c, "Complete claim", async () => {
+            button(claimActions, "Complete claim", async () => {
                 if (!isValidClaimCode(code.value)) {
                     code.focus();
                     throw Error("Enter a valid 32-character lowercase hexadecimal claim code.");
@@ -96,7 +102,7 @@ async function queue() {
             });
         } else {
             const status = row.status === "queued" ? "printing" : "ready";
-            button(c, "Mark " + status, async () => { await api("orders/" + row.id + "/status", "PATCH", { status }); await queue(); });
+            button(actions, "Mark " + status, async () => { await api("orders/" + row.id + "/status", "PATCH", { status }); await queue(); });
         }
     }
 }

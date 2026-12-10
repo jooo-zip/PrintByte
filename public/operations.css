@@ -2,11 +2,11 @@
 #owner-nav a { padding: .55rem .9rem; border-radius: .5rem; background: var(--ice); }
 .filter { max-width: 14rem; margin-bottom: 1rem; }
 #queue { grid-template-columns: repeat(auto-fit,minmax(min(100%,18rem),1fr)); align-items: start; }
-#queue .record { border-top: 3px solid var(--cyan); }
-#queue .record p { margin: .55rem 0; }
-#queue .record label { margin-block: .6rem; }
-#queue video { max-width: 100%; }
-#queue [role="status"]:not(:empty) { display: block; margin-block: .5rem; }
+#queue .record { display: grid; grid-template-columns: minmax(0,1fr); gap: .625rem; border-top: 3px solid var(--cyan); }
+#queue .record p, #queue .actions { margin: 0; }
+#queue .actions { gap: .625rem; }
+#queue .actions:empty, #queue [role="status"]:empty { display: none; }
+#queue video { width: 100%; max-width: 100%; height: auto; }
 .owner-grid { display: grid; gap: 1rem; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; }
 #pricing-section { grid-column: 2; grid-row: 1 / span 2; }
 #staff, #rates, #users, #sales, #customer label, #sales-section label { margin-top: .85rem; }

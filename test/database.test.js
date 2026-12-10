@@ -26,9 +26,9 @@ function order(customer = 1, filename = "test.pdf") {
         .run(customer, filename, date, date).lastInsertRowid;
 }
 
-test("schema has six STRICT tables, normalized unique accounts and UTC dates", () => {
+test("schema has seven STRICT tables, normalized unique accounts and UTC dates", () => {
     const tables = sql.prepare("SELECT strict FROM pragma_table_list WHERE name NOT LIKE 'sqlite_%'").all();
-    assert.equal(tables.length, 6);
+    assert.equal(tables.length, 7);
     assert.ok(tables.every(row => row.strict === 1));
     const insert = sql.prepare("INSERT INTO users(name,email,password_hash,role,created_at) VALUES('Sample',?,?,?,?)");
     for (const [email, role, time] of [

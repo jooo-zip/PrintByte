@@ -20,7 +20,7 @@ Order states: awaiting_payment → queued → printing → ready → completed; 
 
 ## PDF submission and retention (R01)
 
-Customers enter the page count manually. Quotes need only print specifications. An order requires one PDF up to 5 MB. On eligible edits the customer may retain the current document or replace it. Legacy filename-only orders show “No PDF on file.” The customer can attach a PDF before starting a new checkout. Pending and paid jobs lock document replacement. Failed replacement preserves the previous contents and order terms.
+Customers declare the total PDF pages manually. All pages is the default. For custom printing, the server counts each requested page once and rejects duplicates, overlaps, reversed ranges and pages outside the declared total. At the reference rates, pages 1-5 cost PHP 70 and pages 1-3, 5, 8-10 cost PHP 78 for two soft-bound copies. Staff check the actual PDF and enter the requested selection in the browser print dialog. Quotes need only print specifications. An order requires one PDF up to 5 MB. On eligible edits the customer may retain the current document or replace it. Legacy filename-only orders show “No PDF on file.” The customer can attach a PDF before starting a new checkout. Pending and paid jobs lock document replacement. Failed replacement preserves the previous contents and order terms.
 
 The shop-wide 100 MB limit counts retained PDF bytes, including active fictional samples. Customers can retrieve their own documents. Staff and owners can retrieve documents for eligible paid jobs. Order cancellation, deletion and confirmed collection remove the contents. Cancelling checkout alone retains them. Basic file checks do not detect malware or count pages.
 

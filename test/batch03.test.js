@@ -110,6 +110,39 @@ test("all 18 rates, bounds, exact cents, invalid fields and overflow",async t=>{
     assert.ok(Number.isNaN(centavos(90.001)));
 });
 
+test("page selection drives server pricing, persisted specifications and checkout locks",async t=>{
+    const f=await fixture(t);
+    const all={paperSize:"a4",colorMode:"bw",bindingType:"soft",copies:2,totalPages:10,pageMode:"all"};
+    const custom={...all,pageMode:"custom",pageRange:"1-3, 5, 8-10"};
+    for (const [fields,expected] of [[all,9000],[{...custom,pageRange:"1-5"},7000],[custom,7800]]) {
+        assert.equal((await f.run("quote",{input:fields})).totalCentavos,expected);
+    }
+    for (const pageRange of ["", "1,", "1,,2", "-1", "0", "2.5", "3-2", "1-4, 3-5", "2,2", "11", "1-2-3", "1e1"]) {
+        await assert.rejects(f.run("quote",{input:{...custom,pageRange}}),{code:"INVALID"});
+    }
+    for (const fields of [{...custom,pages:1},{...custom,totalCentavos:1},{...all,pageRange:"1"},
+        {...custom,totalPages:1001},{...custom,totalPages:0},{...custom,pageMode:"other"}])
+        await assert.rejects(f.run("quote",{input:fields}),{code:"INVALID"});
+    const created=await f.run("saveOrder",{input:{...custom,filename:"Example.pdf"}});
+    assert.equal(created.pages,7);
+    const args={orderId:created.id,input:{...custom,pageRange:"1 - 5"}};
+    await assert.rejects(f.run("saveOrder",{...args,actorId:2}),{code:"MISSING"});
+    const edited=await f.run("saveOrder",args);
+    assert.equal(edited.pageRange,"1-5");
+    assert.equal(edited.totalPages,10);
+    assert.equal(edited.totalCentavos,7000);
+    assert.equal((await f.run("saveOrder",{...args,input:all})).pageRange,null);
+    await f.run("saveOrder",{orderId:f.orderId,input:{...custom,totalPages:12,pageRange:"2-11"}});
+    await f.start();
+    const locked={orderId:f.orderId,input:custom,pdf:samplePdf(10)};
+    await assert.rejects(f.run("saveOrder",locked),{code:"CONFLICT"});
+    await f.payments.webhook(f.callbackHeaders,f.completed());
+    await assert.rejects(f.run("saveOrder",locked),{code:"CONFLICT"});
+    assert.equal((await f.run("getOrder",{orderId:f.orderId})).totalCentavos,9000);
+    const [queued]=await f.run("queue",{actorId:3});
+    assert.deepEqual([queued.totalPages,queued.pages,queued.pageRange],[12,10,"2-11"]);
+});
+
 test("order ownership, snapshots, cancellation, deletion and active actor checks",async t=>{
     const {run,sql,orderId}=await fixture(t);
     const order=()=>run("getOrder",{orderId});
@@ -407,6 +440,13 @@ test("multipart limits, file type, contents and replacement preserve the stored 
     assert.equal((await fetch(url.replace(/\/\d+$/,""),{method:"POST",body:orderForm(specs,null)})).status,400);
     const getBytes=async()=>Buffer.from(await (await fetch(url+"/document")).arrayBuffer());
     assert.deepEqual(await getBytes(),samplePdf(10));
+    const selection={paperSize:"a4",colorMode:"bw",bindingType:"soft",copies:2,totalPages:10,pageMode:"custom",pageRange:"1-3,5,8-10"};
+    const custom=await put(orderForm(selection,blob(samplePdf(10)),"Custom.pdf"));
+    assert.equal(custom.status,200);
+    const details=await custom.json();
+    assert.deepEqual([details.totalPages,details.pageRange,details.pages,details.totalCentavos],[10,"1-3, 5, 8-10",7,7800]);
+    assert.equal((await put(orderForm({...selection,pageRange:"4,4"},null))).status,400);
+    assert.equal((await (await fetch(url)).json()).pages,7);
     assert.equal((await put(orderForm({...specs,copies:3},null))).status,200);
     assert.deepEqual(await getBytes(),samplePdf(10));
     const replaced=await put(orderForm(specs,blob(samplePdf(2)),"Résumé.pdf"));
