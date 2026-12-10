@@ -1,6 +1,7 @@
 import { filterQueue } from "./queue-filter.js";
 import { isValidClaimCode } from "./claim-validation.js";
 import { createClaimScanner } from "./claim-scanner.js";
+import { formatPesos, savePesoRate } from "./owner-pricing.js";
 const scanner = createClaimScanner();
 window.addEventListener("pagehide", () => scanner.stop());
 document.addEventListener("visibilitychange", () => { if (document.hidden) scanner.stop(); });
@@ -114,13 +115,15 @@ async function rates() {
         const label = document.createElement("label");
         const rateName = rate.paperSize ? rate.paperSize.toUpperCase() + " · " + colorLabel(rate.colorMode)
             : (rate.bindingType === "none" ? "No binding" : rate.bindingType + " binding");
-        label.textContent = rateName + " (centavos)";
-        const input = document.createElement("input"); input.type = "number"; input.min = "0"; input.value = rate.amountCentavos;
-        const equivalent = document.createElement("small");
-        equivalent.textContent = money(rate.amountCentavos);
-        input.oninput = () => { equivalent.textContent = input.value && input.checkValidity() ? money(input.valueAsNumber) : ""; };
-        label.append(input, equivalent); c.append(label);
-        button(c, "Save rate", async () => { if (!input.value || !input.checkValidity()) throw Error("Enter whole centavos."); await api("pricing/" + rate.id, "PUT", { amountCentavos: Number(input.value) }); await rates(); });
+        label.textContent = rateName + " (₱)";
+        const input = document.createElement("input");
+        input.inputMode = "decimal";
+        input.value = formatPesos(rate.amountCentavos);
+        label.append(input);
+        const save = document.createElement("button");
+        save.textContent = "Save rate";
+        save.onclick = () => work(() => savePesoRate(input, save, body => api("pricing/" + rate.id, "PUT", body)));
+        c.append(label, save);
     }
 }
 el("refresh").onclick = () => work(queue); el("stage").onchange = () => work(queue);

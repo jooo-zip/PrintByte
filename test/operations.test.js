@@ -4,7 +4,7 @@ import {DatabaseSync} from "node:sqlite";
 import {schema} from "../src/db/worker.js";
 import {randomBytes} from "node:crypto";
 import {runOperations,dayBounds} from "../src/operations/store.js";
-import {qrImage} from "../src/operations/qr.js";
+import {createQrCache,qrImage} from "../src/operations/qr.js";
 import {cell,salesCsv} from "../src/operations/export.js";
 import {operationsRouter} from "../src/operations/routes.js";
 import express from "express";
@@ -55,6 +55,20 @@ test("Manila boundaries, paid provenance and safe CSV",async t=>{
     assert.equal((await salesCsv(r)).split("\r\n").length,4);
     assert.equal(cell('a,"b"\nc'),'"a,""b""\nc"');assert.ok(cell(" =SUM(1)").startsWith('"\''));
 });
+test("QR cache evicts the oldest of 17 images and expires entries at 60 seconds even after a hit", t=>{
+    t.mock.timers.enable({apis:["Date","setTimeout"]});
+    const cache=createQrCache(), image=Buffer.from("fixture");
+    for(let i=0;i<17;i++) cache.set(i,image);
+    assert.equal(cache.get(0),undefined);
+    for(let i=1;i<17;i++) assert.equal(cache.get(i),image);
+    cache.remove(2);
+    assert.equal(cache.get(2),undefined);
+    t.mock.timers.tick(59999);
+    assert.equal(cache.get(1),image);
+    t.mock.timers.tick(1);
+    assert.equal(cache.get(1),undefined);
+});
+
 test("QR sends only opaque data and handles PNG, timeout, wrong payload and refusal",async()=>{
     const code="a".repeat(32),png=Buffer.from("89504e470d0a1a0a","hex");
     const image=await qrImage(code,{transport:async(url,opts)=>{

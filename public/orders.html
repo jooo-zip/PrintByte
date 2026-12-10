@@ -24,10 +24,10 @@
         <label>Copies<input type="number" name="copies" min="1" max="100" value="1" required></label>
         <label class="wide">Binding<select name="bindingType"><option value="none">None</option><option value="soft">Soft binding</option><option value="hard">Hard binding</option></select></label>
       </div>
-      <div class="actions"><button type="button" id="quote" class="outline">Calculate quote</button><button id="save">Save order</button><button class="outline" type="button" id="stop-edit" hidden>Stop editing</button></div>
+      <div class="actions"><button type="button" id="quote" class="outline">Calculate price</button><button id="save">Save order</button><button class="outline" type="button" id="stop-edit" hidden>Stop editing</button></div>
     </fieldset></form>
     <section class="panel estimate"><h2>Estimated price</h2>
-      <div aria-live="polite"><strong id="quote-total">—</strong><p id="breakdown">Calculate a quote to see your total in pesos.</p></div>
+      <div aria-live="polite"><strong id="quote-total">—</strong><p id="breakdown">Calculate the price to see your total in pesos.</p></div>
       <p class="formula">The page rate and binding fee apply to each copy.</p>
     </section>
   </div>

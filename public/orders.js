@@ -24,7 +24,7 @@ function specs(){
 }
 function clearQuote() {
     el("quote-total").textContent = "—";
-    el("breakdown").textContent = "Calculate a quote to see your total in pesos.";
+    el("breakdown").textContent = "Calculate the price to see your total in pesos.";
 }
 function reset(){editing=undefined; form.reset(); form.elements.document.required=true; el("document-note").textContent="Choose one PDF and enter its page count below."; el("save").textContent="Save order"; el("stop-edit").hidden=true; clearQuote();}
 el("stop-edit").onclick=reset;
@@ -33,10 +33,10 @@ el("quote").onclick=()=>act(async()=>{
     const input=specs();
     const q=await api("pricing/quote","POST",input);
     const current = specs();
-    if (Object.keys(input).some(key => current[key] !== input[key])) return "Specifications changed. Calculate a new quote.";
+    if (Object.keys(input).some(key => current[key] !== input[key])) return "Specifications changed. Recalculate the price.";
     el("quote-total").textContent = money(q.totalCentavos);
     el("breakdown").textContent="("+money(q.paperRateCentavos)+" × "+input.pages+" pages + "+money(q.bindingRateCentavos)+" binding) × "+input.copies+" copies";
-    return "Quote ready.";
+    return "Price ready.";
 });
 form.onsubmit=e=>{e.preventDefault();act(async()=>{
     const data=new FormData(form);

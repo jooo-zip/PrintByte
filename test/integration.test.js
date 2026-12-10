@@ -73,8 +73,9 @@ test("real login to paid order, staff queue, customer claim and owner sales with
     });
     const origin="http://localhost:3101";
     const png=Buffer.from("89504e470d0a1a0a","hex");
-    let qrData;
+    let qrData, qrCalls=0;
     const qr=code=>qrImage(code,{transport:async url=>{
+        if (++qrCalls===1) return new Response(null,{status:503});
         qrData=url.searchParams.get("data");return new Response(png,{headers:{"content-type":"image/png"}});
     }});
     const app=createApp({db,appUrl:origin,secret:randomUUID(),payments,qr});
@@ -146,11 +147,20 @@ test("real login to paid order, staff queue, customer claim and owner sales with
     assert.equal((await request(other,"GET",path+"/claim")).status,404);
     assert.equal((await request(staff,"GET",path+"/claim")).status,403);
     const {code}=await (await request(customer,"GET",path+"/claim")).json();
+    assert.equal((await request(customer,"GET",path+"/qr")).status,503);
     const image=await request(customer,"GET",path+"/qr");
     assert.equal(image.headers.get("content-type"),"image/png");
     assert.deepEqual(Buffer.from(await image.arrayBuffer()),png);
     assert.equal(qrData,code);
+    const hit=await request(customer,"GET",path+"/qr");
+    assert.equal(hit.headers.get("cache-control"),"private, no-store");
+    assert.deepEqual(Buffer.from(await hit.arrayBuffer()),png);
+    for(const [actor,status] of [[null,401],[other,404],[staff,403],[owner,403]])
+        assert.equal((await request(actor,"GET",path+"/qr")).status,status);
+    assert.equal(qrCalls,2);
     assert.equal((await request(staff,"POST",path+"/claim",{code})).status,200);
+    assert.equal((await request(customer,"GET",path+"/qr")).status,409);
+    assert.equal(qrCalls,2);
     for(const denied of [customer,staff,owner]) assert.equal((await request(denied,"GET",documentPath)).status,404);
     assert.equal((await request(staff,"POST",path+"/claim",{code})).status,409);
     assert.equal((await (await request(customer,"GET",path)).json()).status,"completed");
