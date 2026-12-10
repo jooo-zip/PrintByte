@@ -5,6 +5,8 @@
 #queue .record { border-top: 3px solid var(--cyan); }
 #queue .record p { margin: .55rem 0; }
 #queue .record label { margin-block: .6rem; }
+#queue video { max-width: 100%; }
+#queue [role="status"]:not(:empty) { display: block; margin-block: .5rem; }
 .owner-grid { display: grid; gap: 1rem; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; }
 #pricing-section { grid-column: 2; grid-row: 1 / span 2; }
 #staff, #rates, #users, #sales, #customer label, #sales-section label { margin-top: .85rem; }

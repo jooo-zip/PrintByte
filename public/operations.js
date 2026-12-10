@@ -1,5 +1,9 @@
 import { filterQueue } from "./queue-filter.js";
 import { isValidClaimCode } from "./claim-validation.js";
+import { createClaimScanner } from "./claim-scanner.js";
+const scanner = createClaimScanner();
+window.addEventListener("pagehide", () => scanner.stop());
+document.addEventListener("visibilitychange", () => { if (document.hidden) scanner.stop(); });
 const el = id => document.getElementById(id);
 async function api(path, method = "GET", body) {
     const res = await fetch("/api/" + path, { method, cache: "no-store", headers: { "Content-Type": "application/json" }, body: body && JSON.stringify(body) });
@@ -20,7 +24,10 @@ function button(parent, label, fn) {
     const b = document.createElement("button"); b.textContent = label; b.onclick = () => work(fn); parent.append(b);
 }
 async function queue() {
-    const rows = await api("queue"), panel = el("queue"); panel.replaceChildren();
+    scanner.stop();
+    const rows = await api("queue"), panel = el("queue");
+    scanner.stop(); // A scan may have started while the refresh was pending.
+    panel.replaceChildren();
     // DANICA TASK: filter rows without changing FIFO order.
     const filteredRows = filterQueue(rows, el("stage").value);
     if (!filteredRows.length) card(panel, "Queue is empty.");
@@ -55,6 +62,19 @@ async function queue() {
             code.placeholder = "Enter 32-character claim code";
             const label = document.createElement("label");
             label.textContent = "Claim code"; label.append(code); c.append(label);
+            const toggle = document.createElement("button");
+            toggle.type = "button";
+            toggle.textContent = "Scan QR";
+            const video = document.createElement("video");
+            video.hidden = true;
+            video.playsInline = true;
+            video.muted = true;
+            video.setAttribute("aria-label", "Claim QR camera preview");
+            const notice = document.createElement("span");
+            notice.setAttribute("role", "status");
+            const controls = { input: code, toggle, video, notice };
+            toggle.onclick = () => scanner.scan(controls);
+            c.append(toggle, video, notice);
 
             button(c, "Complete claim", async () => {
                 if (!isValidClaimCode(code.value)) {
