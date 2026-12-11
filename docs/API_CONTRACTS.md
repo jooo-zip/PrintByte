@@ -4,7 +4,7 @@
 
 Use a same-origin session cookie and server-side role and ownership checks. Protect browser mutations against CSRF, including login. Provider callbacks have separate verification. Responses use JSON except 204, PDF, CSV, QR images and HTML/static assets. Errors return {"error":"human-readable message"}. Use 400 for invalid input, 401 for invalid identity/session, 403 for a forbidden role, 404 for a missing or hidden order, 409 for a duplicate or state conflict, 500 for an internal error and 503 for an unavailable dependency.
 
-| Method / path | Role | Body / response (proposed) |
+| Method / path | Role | Request / expected response |
 |---|---|---|
 | GET /api/health | public | existing liveness JSON (not DB/provider health) |
 | POST /api/auth/register | public | name,email,password; 201 sanitized user, role forced customer |
@@ -23,6 +23,7 @@ Use a same-origin session cookie and server-side role and ownership checks. Prot
 | POST /api/orders/:id/cancel | owning customer | eligible unpaid; 200 state |
 | POST /api/orders/:id/payments | owning customer | Empty body. Fresh reservations require a PDF. Existing pending attempts can reconcile. 201 new checkout or 200 for the same verified active session. Both return {checkoutUrl,attemptRef,status}. Unresolved pending attempt returns 409 without a second create. Disabled provider returns 503. |
 | GET /api/orders/:id/payments | authorized | 200 status/reference summary, no secrets |
+| POST /api/orders/:id/payments/cancel | owning customer | Supply the active attemptRef. After provider-confirmed cancellation, return 200 with attemptRef and status. |
 | POST /api/payments/webhook | provider verified | exact payload/header per verified Xendit docs; appropriate acknowledgement, no browser auth |
 | GET /api/queue | staff/owner | 200 FIFO paid jobs |
 | PATCH /api/orders/:id/status | staff/owner | status; 200 only legal transitions |
@@ -33,7 +34,7 @@ Use a same-origin session cookie and server-side role and ownership checks. Prot
 | GET /api/reports/sales.csv?date=YYYY-MM-DD | owner | 200 CSV, appropriate headers |
 | GET /api/users?role=staff | owner | 200 sanitized staff list |
 | POST /api/users | owner | name,email,password; staff only; 201 |
-| PATCH /api/users/:id | owner | active/name as allowed; 200; no arbitrary elevation |
+| PATCH /api/users/:id | owner | Accepts only {"active":false}. Returns 200 with the deactivated staff account and clears its sessions. |
 
 ## Shared validation and response shapes
 
@@ -73,4 +74,4 @@ These signatures describe future internal operations. The 01B handle currently a
 
 GET / serves the public homepage. GET /api/health retains its JSON liveness response. Browser resources share one cookie and require the configured APP_URL origin for mutations. The webhook checks the callback token and provider evidence independently of browser sessions.
 
-Test checkout requires XENDIT_SECRET_KEY (development key), XENDIT_BUSINESS_ID, XENDIT_WEBHOOK_TOKEN and two optional runtime settings: XENDIT_GCASH_MIN_CENTAVOS and XENDIT_GCASH_MAX_CENTAVOS. Supply positive, safe whole-centavo limits confirmed for the actual one-time GCash account, with maximum at least minimum. Missing or invalid settings disable the payment service with HTTP 503. A valid quote outside the configured range is still saved; checkout rejects it before reserving a payment.
+Test checkout requires XENDIT_SECRET_KEY (development key), XENDIT_BUSINESS_ID, XENDIT_WEBHOOK_TOKEN and the two runtime settings XENDIT_GCASH_MIN_CENTAVOS and XENDIT_GCASH_MAX_CENTAVOS. Supply positive, safe whole-centavo limits confirmed for the actual one-time GCash account, with maximum at least minimum. Missing or invalid settings disable the payment service with HTTP 503. A valid quote outside the configured range is still saved; checkout rejects it before reserving a payment.
