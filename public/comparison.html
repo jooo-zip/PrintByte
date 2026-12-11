@@ -15,7 +15,7 @@
     <header><h1>AI Slop comparison</h1>
       <p>The original calculator checked inputs, calculated prices, and produced a printable order slip on a responsive page. Group 9 extended that workflow so customers can save orders, staff can track printing, and owners can manage prices.</p>
     </header>
-    <p class="capture-note">Both versions used the same desktop and phone viewport settings. The original captures include the browser’s device toolbar. Select an image to see the full capture.</p>
+    <p class="capture-note">These historical Batch 07 comparison screenshots show the original form and the homepage at that time. Both versions used the same desktop and phone viewport settings. The original captures include the browser’s device toolbar. Select an image to see the full capture.</p>
     <section aria-labelledby="desktop"><h2 id="desktop">Desktop <small>1366 × 768 viewport</small></h2>
       <div class="pair">
         <figure>
@@ -45,27 +45,28 @@
           <thead><tr><th scope="col">Criterion</th><th scope="col">Original AI baseline</th><th scope="col">Improved PrintByte</th></tr></thead>
           <tbody>
             <tr><th scope="row">Currency</th><td>USD, calculated in cents.</td><td>Philippine pesos, calculated in centavos.</td></tr>
-            <tr><th scope="row">Pricing</th><td>Preset paper and binding rates.</td><td>Owner-managed rates with a price snapshot on each order.</td></tr>
-            <tr><th scope="row">Validation</th><td>Browser checks for whole-number page and copy counts.</td><td>Browser and server checks for specifications and permitted order changes.</td></tr>
+            <tr><th scope="row">Pricing</th><td>Preset paper and binding rates.</td><td>Owners enter rates in pesos. The server stores integer centavos and saves a price snapshot with each order.</td></tr>
+            <tr><th scope="row">Validation</th><td>Browser checks for whole-number page and copy counts.</td><td>Customers declare the PDF page count and choose all pages or custom ranges. The server rejects overlaps and out-of-bounds pages and prices the selected pages per copy.</td></tr>
             <tr><th scope="row">Data persistence</th><td>Settings reset on refresh.</td><td>SQLite stores orders and their price breakdown.</td></tr>
             <tr><th scope="row">Authentication</th><td>Standalone form without sign-in.</td><td>Customer, staff, and owner accounts with role-based access.</td></tr>
-            <tr><th scope="row">Order management</th><td>Review dialog and printable order slip.</td><td>Order history and controls to edit, cancel, or delete eligible orders.</td></tr>
+            <tr><th scope="row">Order management</th><td>Review dialog and printable order slip.</td><td>Customers upload a PDF and can retrieve it through a protected route. Staff and owners open eligible paid PDFs and enter the requested pages in the browser print dialog.</td></tr>
             <tr><th scope="row">Payment integration</th><td>No payment step in the prototype.</td><td>Xendit Test Mode adapter. Integrated settlement has local mock coverage only.</td></tr>
             <tr><th scope="row">Order tracking</th><td>The slip summarizes the current order.</td><td>Paid jobs enter a FIFO queue and progress through printing and collection.</td></tr>
-            <tr><th scope="row">Collection verification</th><td>No claim step in the prototype.</td><td>Ready orders have a one-time claim code and a QR image with a text fallback.</td></tr>
+            <tr><th scope="row">Collection verification</th><td>No claim step in the prototype.</td><td>Staff can scan a Ready order’s QR using native detection or the locally served ZXing fallback, or enter the code manually. Completing the claim requires confirmation.</td></tr>
             <tr><th scope="row">Business management</th><td>Rates are defined in the calculator script.</td><td>Owners manage staff and rates, view daily sales, and export CSV.</td></tr>
           </tbody>
         </table>
     </section>
     <section aria-labelledby="tests"><h2 id="tests">What testing showed</h2>
       <p><strong>Original calculator.</strong> On December 7, Joseph recorded four passes and one partial result. The USD 2.00 and USD 6.00 quotes matched expectations. All four invalid-input scenarios and all six phone usability checks passed. Print preview worked. Refreshing cleared the settings, and there was no saved order history.</p>
-      <p><strong>Improved system.</strong> The local suite passed 69 tests. In manual testing, raising the A4 black-and-white rate from 200 to 300 centavos changed the reference quote from ₱90 to ₱110. Restoring the rate returned it to ₱90. The two calculators use different rates, currencies, and binding options.</p>
-      <p><strong>Pending.</strong> Actual integrated Xendit sandbox settlement, deployed HTTPS verification, and formal peer review.</p>
+      <p><strong>Improved system.</strong> The historical Batch 05 and Batch 07 runs passed 69 application tests. The latest application run passed 83 of 83, with zero failures or skips. In manual testing, raising the A4 black-and-white rate from 200 to 300 centavos changed the reference quote from ₱90 to ₱110. Restoring the rate returned it to ₱90. The two calculators use different rates, currencies, and binding options.</p>
+      <p><strong>Isolated pricing comparison.</strong> All eight automated cases passed. Ten A4 black-and-white pages and two copies cost USD 2.00 unbound or USD 6.00 with spiral binding in the original calculator. At PrintByte’s seeded rates, the same job costs ₱40.00 unbound or ₱90.00 with soft binding. Selecting pages 1–3, 5 and 8–10 reduces the soft-bound job to ₱78.00. Both implementations enforced their own quantity limits.</p>
+      <p><strong>Pending.</strong> Actual integrated Xendit Test Mode payment verification, deployment, deployed HTTPS checks and formal peer review.</p>
       <details><summary>Compare the ten instructor criteria</summary>
         <table>
           <thead><tr><th scope="col">Criterion</th><th scope="col">Original AI baseline</th><th scope="col">Improved PrintByte</th></tr></thead>
           <tbody>
-            <tr><th scope="row">Structure</th><td>One HTML page, stylesheet, and browser script.</td><td>Role-specific pages backed by Express routes and a SQLite worker.</td></tr>
+            <tr><th scope="row">Code structure</th><td>One HTML page, stylesheet, and browser script.</td><td>Role-specific pages backed by Express routes and a SQLite worker.</td></tr>
             <tr><th scope="row">Readability</th><td>Named rate tables and a single update function make the estimate traceable.</td><td>Pricing and order rules are separate from the forms that display results.</td></tr>
             <tr><th scope="row">Validation</th><td>Numeric fields enforce whole numbers from 1 to 9,999.</td><td>Server validates paper, color, binding, pages (1–1,000), and copies (1–100).</td></tr>
             <tr><th scope="row">Error handling</th><td>Invalid counts hide the estimate and disable review.</td><td>The API returns validation errors. Collection can show a text code when QR generation fails.</td></tr>
@@ -73,7 +74,7 @@
             <tr><th scope="row">Accessibility</th><td>Labeled controls, keyboard focus, and a live estimate.</td><td>Labeled forms, skip links, and status text. Formal accessibility audit pending.</td></tr>
             <tr><th scope="row">Responsiveness</th><td>All six manual phone usability checks passed.</td><td>Eight page states fit desktop, tablet, and phone widths in the Batch 07 browser checks.</td></tr>
             <tr><th scope="row">Performance</th><td>The browser calculates the estimate locally.</td><td>The server reads current rates for quotes. Comparative timing was not measured.</td></tr>
-            <tr><th scope="row">Tests</th><td>Joseph recorded four passes and one partial result in five manual activities.</td><td>69 automated tests passed locally. The student UI acceptance script also passed in Batch 07.</td></tr>
+            <tr><th scope="row">Tests</th><td>Four automated baseline cases passed. Joseph recorded four passes and one partial result in five historical manual activities.</td><td>83 application tests passed locally. Representative manual Postman evidence covers health, authentication, pricing and order CRUD.</td></tr>
             <tr><th scope="row">Documentation</th><td>The form explains its settings, sample prices, and USD estimate.</td><td>Project contracts, batch reports, and the architecture page describe the integrated workflow.</td></tr>
           </tbody>
         </table>

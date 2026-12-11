@@ -1,0 +1,72 @@
+TAP version 13
+# Subtest: Original USD calculator in headless Chromium
+    # Subtest: A4 mono, ten pages and two copies costs USD 2.00
+    ok 1 - A4 mono, ten pages and two copies costs USD 2.00
+      ---
+      duration_ms: 5.0764
+      type: 'test'
+      ...
+    # Subtest: spiral binding on both copies gives USD 6.00
+    ok 2 - spiral binding on both copies gives USD 6.00
+      ---
+      duration_ms: 0.3479
+      type: 'test'
+      ...
+    # Subtest: blank, zero, fractional or excessive quantities hide the price and disable review
+    ok 3 - blank, zero, fractional or excessive quantities hide the price and disable review
+      ---
+      duration_ms: 0.4815
+      type: 'test'
+      ...
+    # Subtest: accepts one and 9,999 at its page and copy limits
+    ok 4 - accepts one and 9,999 at its page and copy limits
+      ---
+      duration_ms: 0.4179
+      type: 'test'
+      ...
+    1..4
+ok 1 - Original USD calculator in headless Chromium
+  ---
+  duration_ms: 2965.1618
+  type: 'suite'
+  ...
+# Subtest: PrintByte PHP pricing through the SQLite worker
+    # Subtest: A4 mono, ten pages and two copies costs PHP 40.00
+    ok 1 - A4 mono, ten pages and two copies costs PHP 40.00
+      ---
+      duration_ms: 17.3635
+      type: 'test'
+      ...
+    # Subtest: soft binding gives PHP 90.00 for all pages and PHP 78.00 for seven selected pages
+    ok 2 - soft binding gives PHP 90.00 for all pages and PHP 78.00 for seven selected pages
+      ---
+      duration_ms: 49.5496
+      type: 'test'
+      ...
+    # Subtest: rejects blank, zero, fractional or excessive quantities and overlapping ranges
+    ok 3 - rejects blank, zero, fractional or excessive quantities and overlapping ranges
+      ---
+      duration_ms: 161.5583
+      type: 'test'
+      ...
+    # Subtest: accepts one and its upper bounds of 1,000 pages and 100 copies
+    ok 4 - accepts one and its upper bounds of 1,000 pages and 100 copies
+      ---
+      duration_ms: 24.9833
+      type: 'test'
+      ...
+    1..4
+ok 2 - PrintByte PHP pricing through the SQLite worker
+  ---
+  duration_ms: 14989.4402
+  type: 'suite'
+  ...
+1..2
+# tests 8
+# suites 2
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 18368.1978
