@@ -1,6 +1,6 @@
 # 1. PrintByte — Print Shop Job Order and Pricing System
 
-**Live application URL: deployment pending.** ELEC 3 · Group 9 · Case Study 14 · IV-BSIT B. PrintByte manages a print job from a customer’s PDF and price estimate through paid printing and one-time collection.
+[Live PrintByte application](https://printbyte.onrender.com/) · [GitHub repository](https://github.com/jooo-zip/PrintByte) ELEC 3 · Group 9 · Case Study 14 · IV-BSIT B. PrintByte manages a print job from a customer’s PDF and price estimate through paid printing and one-time collection.
 
 ## 2. Problem, objectives and users
 
@@ -53,7 +53,7 @@ flowchart TD
 | HTTP, REST and CRUD | `src/routes/orders.js` → `ordersRouter` exposes POST, GET, PUT and DELETE for eligible orders. `src/db/order-operations.js` applies ownership and state rules. |
 | Express middleware | `src/app.js` → `createApp` installs Helmet, JSON parsing, static serving and error handling. `src/middleware/auth.js` supplies `sameOrigin`, `requireUser` and `allowRoles`. |
 | Automated testing | `test/integration.test.js` uses an in-memory DB, HTTP requests, real app sessions and mocked providers through collection and sales. |
-| Git and GitHub collaboration | Git history records feature branches, integration and merge commits for PRs #1–7. Formal review of the final revision is pending. [Integration handoff](docs/handoffs/reports/BATCH_05.md) |
+| Git and GitHub collaboration | Git history records feature branches, integration and merge commits for PRs #1–7. ziinigang and danieclarence approved [PR #8](https://github.com/jooo-zip/PrintByte/pull/8). Its nine commits merged into main at `10f7f85`. [Integration handoff](docs/handoffs/reports/BATCH_05.md) |
 
 ## 7. REST API
 
@@ -97,7 +97,7 @@ Common failures include 400 invalid input, 401 missing session, 403 forbidden ro
 
 ## 8. External integrations and security
 
-**Xendit Test Mode.** The backend reserves one attempt against the stored PHP price, then creates or resumes a hosted GCash Payment Session. The callback checks a single token, trusted business ID, references, currency and amount. It independently retrieves session/payment status and validates captures before transactional settlement. Matching replay is idempotent. The browser redirect is informational. Missing test configuration disables checkout. Local integrated verification uses mocked providers; earlier isolated sandbox observations are recorded separately. Actual integrated Test Mode settlement and deployed HTTPS verification remain pending. [Adapter](src/services/xendit.js) · [Payment checks](src/services/payments.js) · [Sandbox evidence](docs/handoffs/reports/BATCH_03.md)
+**Xendit Test Mode.** The backend reserves one attempt against the stored PHP price, then creates or resumes a hosted GCash Payment Session. The callback checks a single token, trusted business ID, references, currency and amount. It independently retrieves session/payment status and validates captures before transactional settlement. Matching replay is idempotent. The browser redirect is informational. Missing test configuration disables checkout. Local integrated verification uses mocked providers; earlier isolated sandbox observations are recorded separately. On December 11, the deployed service settled order 37 for PHP 90.00 through hosted GCash in Xendit Test Mode. Joseph confirmed matching replay and unfinished checkout cancellation. No real money moved. [Adapter](src/services/xendit.js) · [Payment checks](src/services/payments.js) · [Sandbox evidence](docs/handoffs/reports/BATCH_03.md)
 
 **QR and camera.** The backend sends only an opaque claim code to goQR. It bounds response size and timeout, caches up to 16 successful images for 60 seconds, rechecks the live claim and evicts after collection. A text code remains available on failure. Scanning on localhost or HTTPS requires camera permission. The browser prefers native QR detection and can load ZXing locally. Frames stay in the browser. Scanning fills one input; explicit confirmation consumes the claim. [goQR integration](src/operations/qr.js) · [Browser scanner](public/claim-scanner.js)
 
@@ -152,13 +152,15 @@ Fictional demo logins are `customer01@example.invalid`, `staff01@example.invalid
 | Application | `npm test` | 83/83 passed, zero skipped. Includes custom-page upload through mocked settlement, collection, history and sales. |
 | Isolated comparison | `node --test ai-slop/compare-pricing.mjs` | 8/8 passed: four original browser cases and four improved-system cases. |
 | Student UI / dependency audit | `node scripts/check-auth-ui.mjs`, `npm audit` | Student checks passed; zero vulnerabilities reported in the recorded R05 audit. This is a dated dependency result. |
-| Manual API checks | Postman screenshots | Health, authentication, pricing and order CRUD. Payment/webhook examples require separate Test Mode verification. |
+| Manual API checks | Postman screenshots | Health, authentication, pricing and order CRUD. 40 requests prepared. Manual Postman evidence covers representative requests. |
 
 [Application output](docs/test-results.txt) · [Comparison output](ai-slop/pricing-results.txt) · [Manual evidence](docs/postman/screenshots/) · [Acceptance checklist](docs/ACCEPTANCE_CHECKLIST.md)
 
 ## 13. Deployment instructions and limitations
 
-**Planned Render web service.** After review, select the approved revision, use Node 24.x, build with `npm ci` and start with `npm start`. Set production environment values privately, set `APP_URL` to the assigned HTTPS origin, and configure the authenticated Test Mode callback at `/api/payments/webhook`. Verify health, secure login/logout, ownership, database counts, goQR, hosted checkout, settlement/replay and persistence on the deployed service before recording its URL.
+**Deployed December 11, 2026.** Render Free Web Service, Singapore, runs commit `10f7f85` on Node.js 24.20.0. Build with `npm ci` and start with `APP_URL="$RENDER_EXTERNAL_URL" npm start`. Auto-deploy is disabled. Render checks `/api/health`. Initial startup seeded the demonstration records. [Health](https://printbyte.onrender.com/api/health) · [Architecture](https://printbyte.onrender.com/architecture) · [AI comparison](https://printbyte.onrender.com/comparison.html)
+
+Joseph verified all three roles on HTTPS. Staff opened the paid PDF and moved order 37 through Printing and Ready. The customer retrieved the QR, staff scanned and confirmed collection, and subsequent claim and PDF access were denied. Owner sales counted PHP 90.00 once. [Deployment evidence and submission checklist](docs/PROJECT_STATUS.md)
 
 Free Render web services use ephemeral local storage. A restart, spin-down or redeploy can discard SQLite records, sessions and PDFs. Initialization seeds a newly empty database; it cannot reconstruct lost orders. Use disposable fictional data for that configuration. [Render free-service limitations](https://render.com/docs/free) · [Deployment handoff](docs/handoffs/BATCH_06_DEPLOYMENT.md)
 
@@ -191,4 +193,4 @@ The original calculator is preserved as the unreviewed AI baseline. Project reco
 | Joseph Ramos Molina Jr. | Database foundation, order/payment integration, browser printing, page selection, QR scanner integration, pricing revisions and testing evidence. Examples include `cb80a05`, `87c4f40`, `3617234`, `97e272e` and `d04dffa`. |
 | Danica Aballe Cabuay | Integrated the operations reference and worker tests, implemented FIFO-preserving queue filtering and claim-format validation, and documented her tests. Commits `3e51628`, `edab9aa`, `6314dbc` and `e2b0e64`. |
 
-Formal peer review, deployed acceptance, live evidence and defense rehearsals remain open. Instructor confirmation is still needed on applying the per-table record target to the nine pricing reference rows. [Integration handoff](docs/handoffs/reports/BATCH_05.md) · [Member report](docs/08_COMPLETION_REPORT.md)
+Peer review and deployed acceptance are recorded. Presentation-PC checks and timed rehearsals still need evidence. Instructor confirmation is still needed on applying the per-table record target to the nine pricing reference rows. [Integration handoff](docs/handoffs/reports/BATCH_05.md) · [Member report](docs/08_COMPLETION_REPORT.md)

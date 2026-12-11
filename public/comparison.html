@@ -50,7 +50,7 @@
             <tr><th scope="row">Data persistence</th><td>Settings reset on refresh.</td><td>SQLite stores orders and their price breakdown.</td></tr>
             <tr><th scope="row">Authentication</th><td>Standalone form without sign-in.</td><td>Customer, staff, and owner accounts with role-based access.</td></tr>
             <tr><th scope="row">Order management</th><td>Review dialog and printable order slip.</td><td>Customers upload a PDF and can retrieve it through a protected route. Staff and owners open eligible paid PDFs and enter the requested pages in the browser print dialog.</td></tr>
-            <tr><th scope="row">Payment integration</th><td>No payment step in the prototype.</td><td>Xendit Test Mode adapter. Integrated settlement has local mock coverage only.</td></tr>
+            <tr><th scope="row">Payment integration</th><td>No payment step in the prototype.</td><td>Local tests mock settlement. On Render, order 37 settled for PHP 90.00 through hosted GCash in Xendit Test Mode.</td></tr>
             <tr><th scope="row">Order tracking</th><td>The slip summarizes the current order.</td><td>Paid jobs enter a FIFO queue and progress through printing and collection.</td></tr>
             <tr><th scope="row">Collection verification</th><td>No claim step in the prototype.</td><td>Staff can scan a Ready order’s QR using native detection or the locally served ZXing fallback, or enter the code manually. Completing the claim requires confirmation.</td></tr>
             <tr><th scope="row">Business management</th><td>Rates are defined in the calculator script.</td><td>Owners manage staff and rates, view daily sales, and export CSV.</td></tr>
@@ -61,7 +61,7 @@
       <p><strong>Original calculator.</strong> On December 7, Joseph recorded four passes and one partial result. The USD 2.00 and USD 6.00 quotes matched expectations. All four invalid-input scenarios and all six phone usability checks passed. Print preview worked. Refreshing cleared the settings, and there was no saved order history.</p>
       <p><strong>Improved system.</strong> The historical Batch 05 and Batch 07 runs passed 69 application tests. The latest application run passed 83 of 83, with zero failures or skips. In manual testing, raising the A4 black-and-white rate from 200 to 300 centavos changed the reference quote from ₱90 to ₱110. Restoring the rate returned it to ₱90. The two calculators use different rates, currencies, and binding options.</p>
       <p><strong>Isolated pricing comparison.</strong> All eight automated cases passed. Ten A4 black-and-white pages and two copies cost USD 2.00 unbound or USD 6.00 with spiral binding in the original calculator. At PrintByte’s seeded rates, the same job costs ₱40.00 unbound or ₱90.00 with soft binding. Selecting pages 1–3, 5 and 8–10 reduces the soft-bound job to ₱78.00. Both implementations enforced their own quantity limits.</p>
-      <p><strong>Pending.</strong> Actual integrated Xendit Test Mode payment verification, deployment, deployed HTTPS checks and formal peer review.</p>
+      <p><strong>Deployed December 11, 2026.</strong> Two reviewers approved PR #8. Joseph verified HTTPS login, sandbox payment and QR collection on Render. Actual provider decline and deployed natural expiration remain unverified.</p>
       <details><summary>Compare the ten instructor criteria</summary>
         <table>
           <thead><tr><th scope="col">Criterion</th><th scope="col">Original AI baseline</th><th scope="col">Improved PrintByte</th></tr></thead>

@@ -91,7 +91,7 @@ These limitations are evaluated relative to the final project requirements rathe
 | Data persistence | Settings reset on refresh. | SQLite stores orders and their price breakdown. |
 | Authentication | Standalone form without sign-in. | Customer, staff, and owner accounts with role-based access. |
 | Order management | Review dialog and printable order slip. | Customers upload a PDF and can retrieve it through a protected route. Staff and owners open eligible paid PDFs and enter the requested pages in the browser print dialog. |
-| Payment integration | No payment step in the prototype. | Xendit Test Mode adapter. Integrated settlement has local mock coverage only. |
+| Payment integration | No payment step in the prototype. | Local tests mock settlement. On Render, order 37 settled for PHP 90.00 through hosted GCash in Xendit Test Mode. |
 | Order tracking | The slip summarizes the current order. | Paid jobs enter a FIFO queue and progress through printing and collection. |
 | Collection verification | No claim step in the prototype. | Staff can scan a Ready order’s QR using native detection or the locally served ZXing fallback, or enter the code manually. Completing the claim requires confirmation. |
 | Business management | Rates are defined in the calculator script. | Owners manage staff and rates, view daily sales, and export CSV. |
@@ -119,7 +119,7 @@ The integrated PrintByte application passed 69 automated tests with zero failure
 
 **VERIFIED locally.** Joseph tested customer orders, staff queue transitions and one-time claims, and owner rate changes, daily sales, and CSV download. Raising the A4 black-and-white rate from 200 to 300 centavos moved the reference quote from PHP 90 to PHP 110. Restoring the rate returned the quote to PHP 90. The baseline’s USD results and the integrated PHP results each use their own configured rates and binding options. [Batch 05 manual evidence](../docs/handoffs/reports/BATCH_05.md)
 
-Batch 07 verified the PHP 90 quote in a disposable browser session, reran the 69-test suite, and checked eight page states at desktop, tablet, and phone widths. Local automated settlement tests use a mocked provider. Actual integrated Xendit sandbox settlement, deployed HTTPS verification, and formal peer review remain pending. [Batch 07 report](../docs/handoffs/reports/BATCH_07_UI_REFINEMENT.md) · [Full test output](../docs/test-results.txt)
+Batch 07 verified the PHP 90 quote in a disposable browser session, reran the 69-test suite, and checked eight page states at desktop, tablet, and phone widths. Local automated settlement tests use a mocked provider. Actual integrated Xendit sandbox settlement, deployed HTTPS verification, and formal peer review were pending at Batch 07. [Batch 07 report](../docs/handoffs/reports/BATCH_07_UI_REFINEMENT.md) · [Full test output](../docs/test-results.txt)
 
 ## 8. Evidence
 
@@ -140,7 +140,7 @@ The after images are byte-for-byte copies of the [Batch 07 desktop](../docs/evid
 
 ## 9. Conclusion
 
-**R06-A verification, December 11, 2026.** Edge loaded all four historical comparison figures at 1366px and 390px widths. The expanded table showed all ten criteria and the page had no horizontal overflow. The served PNGs matched the stored evidence byte for byte. Each original baseline source URL under `/ai-slop/baseline/` returned HTTP 404. Deployment and actual integrated Xendit Test Mode payment verification remain pending.
+**R06-A verification, December 11, 2026.** Edge loaded all four historical comparison figures at 1366px and 390px widths. The expanded table showed all ten criteria and the page had no horizontal overflow. The served PNGs matched the stored evidence byte for byte. Each original baseline source URL under `/ai-slop/baseline/` returned HTTP 404. Both were pending at R06-A. On December 11, the reviewed revision ran on Render and settled a Test Mode payment. Joseph confirmed replay, cancellation and QR collection. [Deployment evidence](../docs/PROJECT_STATUS.md)
 
 The original AI-generated website provided a useful starting point for the printing price calculator. Through requirements analysis, development, integration, and testing, the group improved it into a more complete print shop job order and pricing system.
 

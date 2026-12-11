@@ -94,7 +94,7 @@ An order belongs to one customer. A session may have no user. Each order may hav
 
 Monetary columns accept 0 through 9,007,199,254,740,991. The order total must equal `(paper_rate_centavos × pages + binding_rate_centavos) × copies`. The pricing service checks the calculated total before saving. A later rate update cannot change a previously stored snapshot. The seed includes A4 black-and-white at 200 centavos, soft binding at 2500, ten pages and two copies, for 9000 centavos.
 
-**VERIFIED data provenance.** A seed attempt has source `seed`, PHP currency, and null provider reference and checkout URL. Its paid state represents a simulated sale. Provider attempts use the payment service and worker transactions. Actual integrated Test Mode verification is pending. A database constraint alone cannot authenticate a provider.
+**VERIFIED data provenance.** A seed attempt has source `seed`, PHP currency, and null provider reference and checkout URL. Its paid state represents a simulated sale. Provider attempts use the payment service and worker transactions. Order 37 settled through Xendit Test Mode on Render. Joseph confirmed its PHP 90.00 appeared once in sales. [Deployment evidence](PROJECT_STATUS.md). A database constraint alone cannot authenticate a provider.
 
 ## Worker and initialization
 
@@ -127,7 +127,7 @@ Fresh sample generation needs three distinct, test-only passwords. Each of the 2
 1. In the PrintByte root, create a local configuration only if needed: `if (!(Test-Path -LiteralPath .env)) { Copy-Item -LiteralPath .env.example -Destination .env }`.
 2. Open the local `.env` privately in your editor. Add or update one assignment for each of the three keys in the table. Paste the corresponding generated password after the equals sign. Keep the passwords in your team's private password manager. Reserve `SESSION_SECRET` for session security and generate its value separately.
 3. For a fresh demo only, set `DB_PATH` to a new file path, then run `npm.cmd run seed` from the root. Expect `inserted` and the approved counts. An existing initialized v1 database returns `skipped`, even if these keys are absent or changed. Its existing passwords continue to apply. There is no password migration or reset.
-4. For a panel demonstration, privately share the designated email and the saved password for its role with the intended tester. Keep the session secret and the environment file with the operator. The login screen is pending Batch 02. Batch 01B verifies credentials with bcrypt against the stored hashes.
+4. For a panel demonstration, privately share the designated email and the saved password for its role with the intended tester. Keep the session secret and the environment file with the operator. The login screen was pending at Batch 01B. Batch 01B verifies credentials with bcrypt against the stored hashes.
 
 **Render setup for the fictional demo service**
 

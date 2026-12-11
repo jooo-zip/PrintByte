@@ -1,3 +1,31 @@
+# Submission readiness — December 11, 2026
+
+**VERIFIED on Render.** Read-only requests to the [homepage](https://printbyte.onrender.com/), [architecture](https://printbyte.onrender.com/architecture), [comparison](https://printbyte.onrender.com/comparison.html) and [health endpoint](https://printbyte.onrender.com/api/health) each returned HTTP 200. The three page titles identified PrintByte and health reported `healthy`. Joseph confirmed initial seeding and login for customer, staff and owner. The deployed revision is `10f7f85`. See [README §13](../README.md#13-deployment-instructions-and-limitations) for the Render configuration.
+
+**VERIFIED by Joseph on the deployment.** On December 11 at about 12:11 PM Philippine time, order 37 settled for the server-calculated PHP 90.00 through a hosted GCash checkout in Xendit Test Mode. Joseph recorded HTTP 204 for the actual callback at 12:11:19 PM, a successful matching replay and cancellation of a separate unfinished checkout. Unmatched generic notifications returned HTTP 409. Earlier HTTP 503 responses were resolved by configuring the Test Mode secret key in place of the public key. The sandbox simulated the transfer.
+
+Staff opened the paid PDF and advanced the job from Queued to Printing to Ready. The customer retrieved the claim QR. Joseph confirmed staff camera scanning and explicit collection, rejection of claim reuse, loss of access to the collected PDF and a single PHP 90.00 payment in owner sales.
+
+### Deployment evidence by visible content
+
+| Capture | What it shows |
+|---|---|
+| [01 · PR review](evidence/deployment/01-peer-review.png) | Two approvals and merge. Local Git history confirms nine development commits in merge `10f7f85`. [PR #8](https://github.com/jooo-zip/PrintByte/pull/8) |
+| [02 · Render log](evidence/deployment/02-render-deployment.png) and [03 · homepage](evidence/deployment/03-live-homepage.png) | Service-live message, health requests and rendered home screen. |
+| [04 · hosted checkout](evidence/deployment/04-xendit-hosted-checkout.png), [05 · success receipt](evidence/deployment/05-xendit-payment-success.png) and [06 · simulator](evidence/deployment/06-xendit-ewallet-test-screen.png) | PHP 90.00 GCash checkout and success receipt. Capture 06 shows Xendit's eWallet test payment screen. |
+| [07 · notification test](evidence/deployment/07-unmatched-webhook-sample-409.png) and [08 · callback configuration](evidence/deployment/08-webhook-configuration.png) | 07 shows an unmatched sample with HTTP 409. 08 lists configured callback destinations. The HTTP 204, matching replay and cancellation outcomes come from Joseph's manual verification. |
+| [09 · paid queue entry](evidence/deployment/09-order-37-paid-and-queued.png) and [10 · staff queue](evidence/deployment/10-staff-queue-controls.png) | Order 37 is paid and Queued at PHP 90.00. The staff view shows example jobs at three stages. |
+| [11 · redacted claim display](evidence/deployment/11-order-37-claim-display-redacted.png) and [12 · sales export](evidence/deployment/12-seeded-sales-export.png) | 11 shows the claim screen for order 37 with the code and QR redacted. 12 shows seeded sales rows. Joseph verified completed collection and the single provider sale separately. |
+
+### Instructor submission checks
+
+- **VERIFIED in the repository.** The [16-section README](../README.md) maps syllabus topics, REST operations, installation, ERD, AI assistance and each member's work to sources. The architecture and ten-criterion comparison pages are available. [Application output](test-results.txt) records 83/83 passes and [isolated comparison output](../ai-slop/pricing-results.txt) records 8/8. The [Postman collection](postman/PrintByte.postman_collection.json) contains 40 prepared requests. [Manual screenshots](postman/screenshots/) cover representative health, authentication, pricing and order CRUD checks.
+- **Human submission checks.** Confirm the live URL in GitHub About and sign-up Remarks, verify the presentation slot, capture the required full-test screenshot, confirm live seed counts and resolve the nine-rate reference-table interpretation with the instructor. Historical comparison screenshots used matching viewport settings but have different image dimensions. Confirm that evidence meets the screenshot requirement.
+- **Defense preparation awaiting evidence.** Verify a clean clone, start/dev/test and the demonstration on the presentation PC. Prepare slides with member names and the AI comparison, warm the host and run two timed rehearsals for a 10–15 minute presentation and 5–10 minute Q&A. Each member should demonstrate their contribution and explain the whole workflow unaided. Instructor acceptance remains outstanding. [Requirements](SYSTEM_REQUIREMENTS.md) · [Checklist](ACCEPTANCE_CHECKLIST.md)
+- **NOT VERIFIED.** Durable persistence on ephemeral Render Free storage, a provider-declined payment, natural expiration on the deployed app and independent physical printing. An earlier isolated sandbox expiration is recorded below. PDF structural checks cannot guarantee malware-free files. Formal accessibility compliance and comparative performance have not been measured.
+
+## Historical batch records
+
 # R01 PDF submission — 2026-12-10
 
 **Verified locally on `feature/print-workflow-revision`.** Customers can submit one PDF per order (5,000,000 bytes), retain or replace it on an eligible edit, and access their own document. The worker enforces a 100,000,000-byte retained-content quota. Schema v2 adds one private document table. Recognized v1 databases migrate without backfilling PDFs or overwriting history. Fresh active samples include fictional PDFs. Order cancellation, deletion and confirmed collection remove the bytes; cancelling checkout retains them.

@@ -1,5 +1,5 @@
 # Final acceptance and evidence checklist
-All unchecked until verified. Use R IDs in SYSTEM_REQUIREMENTS. Mark status VERIFIED / BLOCKED / NOT TESTED with actual command/path/date. Do not use a generated expected result as proof.
+See the [December 11 submission readiness report](PROJECT_STATUS.md) for deployed results and remaining human checks. The boxes below track the full instructor criteria and the dated Batch 05 snapshot. Use R IDs in SYSTEM_REQUIREMENTS. Mark status VERIFIED / BLOCKED / NOT TESTED with actual command/path/date. Do not use a generated expected result as proof.
 
 - [ ] R01: clean clone on presentation PC, Node 24, npm start and npm run dev work; required scripts and env defaults; deployment URL verified.
 - [ ] R02: seed twice without duplication or reset; live counts >=20 each role, >=20 main tables; password hashes, fictional data, logins documented. Show actual count query output. Pricing reference table issue resolved with instructor.
