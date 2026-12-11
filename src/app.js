@@ -50,6 +50,9 @@ export function createApp({db,appUrl,secret,secure=false,trustProxy=false,paymen
     app.use(express.urlencoded({ extended: false }));
 
     // Serve frontend files from the public directory
+    app.get("/vendor/zxing-browser.min.js", (_req, res) => {
+        res.sendFile(fileURLToPath(import.meta.resolve("@zxing/browser/umd/zxing-browser.min.js")));
+    });
 app.use(express.static(path.join(__dirname, "../public")));
 
 // System architecture documentation page

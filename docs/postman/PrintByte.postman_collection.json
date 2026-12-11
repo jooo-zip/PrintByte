@@ -1,0 +1,1959 @@
+{
+  "info": {
+    "name": "PrintByte REST API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Manual testing sequence — use one disposable PrintByte instance. Set baseUrl to APP_URL's origin (default http://localhost:3100). Keep Postman's cookie jar enabled. Login rotates printbyte.sid; switching roles replaces the current session. Set private/local values for credentials; do not share populated variables or export live responses.\n\n1. Send Health and Signed-out identity with a clean cookie jar. Register a new fictional customer, then log in as that customer and check Current identity. Registration alone does not sign in.\n2. List rates and calculate all-page/custom prices. With the seeded A4 B&W and soft binding rates, 10 pages × 2 copies costs PHP 90; selecting 1-3, 5, 8-10 costs PHP 78. Try the 400, 403 and 404 examples under the indicated role.\n3. In Create custom PDF order select a fictional 10-page PDF in Body → form-data → document. Send, then inspect the order and PDF. Edit before checkout. Cancel/delete exercises use separate scratch orders; create a fresh scratch order for each exercise.\n4. Optional Xendit Test Mode: start/resume a configured sandbox checkout, then use its hosted test checkout and genuine verified provider notification. Cancellation is an alternate path for an active unpaid attempt. A payment history read needs no provider configuration. For queue-only checks, select a seeded paid queued order and use its actual owning fictional customer account.\n5. Log in as staff (or owner). List queue, set orderId to the chosen paid job, inspect its PDF and advance queued → printing → ready. Log in as its owning customer, get the code and QR, and copy the code to local claimCode. Log back in as staff, submit it once, then run the 409 reuse check. As the customer, inspect retained order/payment history; collection removes the PDF.\n6. Log in as owner to test reports, update a selected rate (record and restore its initial amount), and create/deactivate a disposable staff account. Logout and repeat the 401 check.\n\nSend individual requests under their stated prerequisites. Each Payments request has a pre-request skip guard, including webhook examples. To send one manually, temporarily comment out its pm.execution.skipRequest() line in the request editor, click Send, then restore the guard. Leave the saved collection guarded for runs. Payment and webhook examples require verified Test Mode values where indicated. The server independently checks provider evidence. Scripts never start follow-up requests."
+  },
+  "auth": {
+    "type": "noauth"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3100",
+      "type": "string",
+      "description": "Application origin matching APP_URL, without trailing slash or /api."
+    },
+    {
+      "key": "customerEmail",
+      "value": "postman.customer@example.invalid",
+      "type": "string",
+      "description": "New fictional address for registration or a disposable customer's login."
+    },
+    {
+      "key": "customerPassword",
+      "value": "",
+      "type": "string",
+      "description": "Set a local fictional password (8 characters minimum, 72 UTF-8 bytes maximum)."
+    },
+    {
+      "key": "staffEmail",
+      "value": "staff01@example.invalid",
+      "type": "string",
+      "description": "Existing active staff account."
+    },
+    {
+      "key": "staffPassword",
+      "value": "",
+      "type": "string",
+      "description": "Set locally."
+    },
+    {
+      "key": "ownerEmail",
+      "value": "owner01@example.invalid",
+      "type": "string",
+      "description": "Existing active owner account."
+    },
+    {
+      "key": "ownerPassword",
+      "value": "",
+      "type": "string",
+      "description": "Set locally."
+    },
+    {
+      "key": "newStaffEmail",
+      "value": "postman.staff@example.invalid",
+      "type": "string",
+      "description": "Unused fictional staff address, separate from the operator."
+    },
+    {
+      "key": "newStaffPassword",
+      "value": "",
+      "type": "string",
+      "description": "Set a local fictional password."
+    },
+    {
+      "key": "orderId",
+      "value": "",
+      "type": "string",
+      "description": "Main order, captured on creation. For a seeded paid workflow choose the order and its owning customer."
+    },
+    {
+      "key": "scratchOrderId",
+      "value": "",
+      "type": "string",
+      "description": "Captured by Create scratch order. Used by optional cancel/delete exercises."
+    },
+    {
+      "key": "missingOrderId",
+      "value": "9007199254740991",
+      "type": "string",
+      "description": "Positive safe integer absent from the disposable database."
+    },
+    {
+      "key": "rateId",
+      "value": "",
+      "type": "string",
+      "description": "Copy the intended rate ID from List rates."
+    },
+    {
+      "key": "rateCentavos",
+      "value": "200",
+      "type": "string",
+      "description": "Unquoted nonnegative safe integer for the owner update."
+    },
+    {
+      "key": "staffId",
+      "value": "",
+      "type": "string",
+      "description": "New disposable staff ID captured on creation."
+    },
+    {
+      "key": "claimCode",
+      "value": "",
+      "type": "string",
+      "description": "Copy from the owning customer's Ready claim into a local value. Clear after reuse testing."
+    },
+    {
+      "key": "attemptRef",
+      "value": "",
+      "type": "string",
+      "description": "Captured from start/resume checkout. Must match the selected order."
+    },
+    {
+      "key": "businessId",
+      "value": "",
+      "type": "string",
+      "description": "Test merchant ID for an authentic sandbox notification."
+    },
+    {
+      "key": "paymentSessionId",
+      "value": "",
+      "type": "string",
+      "description": "Provider payment_session_id from that notification."
+    },
+    {
+      "key": "paymentId",
+      "value": "",
+      "type": "string",
+      "description": "Provider payment_id from the completed notification."
+    },
+    {
+      "key": "amountPesos",
+      "value": "78",
+      "type": "string",
+      "description": "Unquoted numeric PHP checkout amount, matching the actual order and notification."
+    },
+    {
+      "key": "webhookToken",
+      "value": "",
+      "type": "string",
+      "description": "Private local Test Mode callback token; use only on the configured local/sandbox server."
+    },
+    {
+      "key": "salesDate",
+      "value": "2026-12-11",
+      "type": "string",
+      "description": "Set to the payment date in Asia/Manila, YYYY-MM-DD."
+    }
+  ],
+  "item": [
+    {
+      "name": "System Health",
+      "item": [
+        {
+          "name": "Health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "health"
+              ]
+            },
+            "description": "Public. Checks HTTP liveness."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Signed-out identity — 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me"
+              ]
+            },
+            "description": "Public negative check. Start with an empty cookie jar or send Logout first."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.expect(pm.response.code).to.be.oneOf([401]));",
+                  "pm.test(\"JSON error message\", () => pm.expect(pm.response.json().error).to.be.a(\"string\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register customer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            },
+            "description": "Public. Supply an unused fictional email and local password.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Customer\",\n  \"email\": \"{{customerEmail}}\",\n  \"password\": \"{{customerPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.expect(pm.response.code).to.be.oneOf([201]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login — customer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Public. Use the active customer account to replace the current cookie session.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{customerEmail}}\",\n  \"password\": \"{{customerPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test(\"Logged in as customer\", () => pm.expect(pm.response.json().role).to.equal(\"customer\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login — staff",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Public. Use the active staff account to replace the current cookie session.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{staffEmail}}\",\n  \"password\": \"{{staffPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test(\"Logged in as staff\", () => pm.expect(pm.response.json().role).to.equal(\"staff\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login — owner",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Public. Use the active owner account to replace the current cookie session.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{ownerEmail}}\",\n  \"password\": \"{{ownerPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test(\"Logged in as owner\", () => pm.expect(pm.response.json().role).to.equal(\"owner\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Current identity",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me"
+              ]
+            },
+            "description": "Any signed-in account. Returns its sanitized profile."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "logout"
+              ]
+            },
+            "description": "Any signed-in account. Destroys the current session."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.expect(pm.response.code).to.be.oneOf([204]));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Pricing",
+      "item": [
+        {
+          "name": "List rates",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/pricing",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pricing"
+              ]
+            },
+            "description": "Any signed-in account. Copy a pricing ID into rateId for the owner update."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Calculate price — all pages",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/pricing/quote",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pricing",
+                "quote"
+              ]
+            },
+            "description": "Customer. Ten declared pages; no PDF required.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"paperSize\": \"a4\",\n  \"colorMode\": \"bw\",\n  \"copies\": 2,\n  \"bindingType\": \"soft\",\n  \"totalPages\": 10,\n  \"pageMode\": \"all\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Calculate price — custom pages",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/pricing/quote",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pricing",
+                "quote"
+              ]
+            },
+            "description": "Customer. Seven billable pages per copy; the server calculates the amount.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"paperSize\": \"a4\",\n  \"colorMode\": \"bw\",\n  \"copies\": 2,\n  \"bindingType\": \"soft\",\n  \"totalPages\": 10,\n  \"pageMode\": \"custom\",\n  \"pageRange\": \"1-3, 5, 8-10\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Overlapping pages — 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/pricing/quote",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pricing",
+                "quote"
+              ]
+            },
+            "description": "Customer. Page 3 is requested twice.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"paperSize\": \"a4\",\n  \"colorMode\": \"bw\",\n  \"copies\": 2,\n  \"bindingType\": \"soft\",\n  \"totalPages\": 10,\n  \"pageMode\": \"custom\",\n  \"pageRange\": \"1-3, 3\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.expect(pm.response.code).to.be.oneOf([400]));",
+                  "pm.test(\"JSON error message\", () => pm.expect(pm.response.json().error).to.be.a(\"string\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update rate in centavos",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/pricing/{{rateId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pricing",
+                "{{rateId}}"
+              ]
+            },
+            "description": "Owner. Select the intended active rate from List rates. Send a whole centavo amount; restore the original after testing.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amountCentavos\": {{rateCentavos}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Printing Orders",
+      "item": [
+        {
+          "name": "List visible orders",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "orders"
+              ]
+            },
+            "description": "Signed in. Customer sees owned orders, staff sees paid orders, owner sees all orders."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create custom PDF order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "orders"
+              ]
+            },
+            "description": "Customer. Select the PDF file in Body. Postman supplies the multipart boundary. Stores orderId.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "paperSize",
+                  "type": "text",
+                  "value": "a4"
+                },
+                {
+                  "key": "colorMode",
+                  "type": "text",
+                  "value": "bw"
+                },
+                {
+                  "key": "copies",
+                  "type": "text",
+                  "value": "2"
+                },
+                {
+                  "key": "bindingType",
+                  "type": "text",
+                  "value": "soft"
+                },
+                {
+                  "key": "totalPages",
+                  "type": "text",
+                  "value": "10"
+                },
+                {
+                  "key": "pageMode",
+                  "type": "text",
+                  "value": "custom"
+                },
+                {
+                  "key": "pageRange",
+                  "type": "text",
+                  "value": "1-3, 5, 8-10"
+                },
+                {
+                  "key": "document",
+                  "type": "file",
+                  "src": [],
+                  "contentType": "application/pdf",
+                  "description": "Select one local fictional PDF, up to 5,000,000 bytes."
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if (pm.response.code === 201) pm.collectionVariables.set(\"orderId\", String(pm.response.json().id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get order",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/orders/{{orderId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "{{orderId}}"
+              ]
+            },
+            "description": "Owning customer, eligible staff or owner. Requires a visible orderId."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Open protected PDF",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/orders/{{orderId}}/document",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "{{orderId}}",
+                "document"
+              ]
+            },
+            "description": "Owning customer with retained PDF, or staff/owner for an eligible paid queued, printing or ready job."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test(\"Response content type\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/pdf\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Edit custom selection",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/orders/{{orderId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "{{orderId}}"
+              ]
+            },
+            "description": "Owning customer. Use an unpaid unlocked order. This example keeps the PDF; add a File part named document to replace it. To print all pages, use pageMode=all and omit pageRange.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "paperSize",
+                  "type": "text",
+                  "value": "a4"
+                },
+                {
+                  "key": "colorMode",
+                  "type": "text",
+                  "value": "bw"
+                },
+                {
+                  "key": "copies",
+                  "type": "text",
+                  "value": "2"
+                },
+                {
+                  "key": "bindingType",
+                  "type": "text",
+                  "value": "soft"
+                },
+                {
+                  "key": "totalPages",
+                  "type": "text",
+                  "value": "10"
+                },
+                {
+                  "key": "pageMode",
+                  "type": "text",
+                  "value": "custom"
+                },
+                {
+                  "key": "pageRange",
+                  "type": "text",
+                  "value": "1-3, 5, 8-10"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unknown order — 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/orders/{{missingOrderId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "{{missingOrderId}}"
+              ]
+            },
+            "description": "Signed in. Use a positive safe integer absent from the disposable database."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.expect(pm.response.code).to.be.oneOf([404]));",
+                  "pm.test(\"JSON error message\", () => pm.expect(pm.response.json().error).to.be.a(\"string\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create scratch order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "orders"
+              ]
+            },
+            "description": "Customer. Choose a PDF for a separate disposable order. Captures scratchOrderId for one cancel or delete exercise.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "paperSize",
+                  "type": "text",
+                  "value": "a4"
+                },
+                {
+                  "key": "colorMode",
+                  "type": "text",
+                  "value": "bw"
+                },
+                {
+                  "key": "copies",
+                  "type": "text",
+                  "value": "2"
+                },
+                {
+                  "key": "bindingType",
+                  "type": "text",
+                  "value": "soft"
+                },
+                {
+                  "key": "totalPages",
+                  "type": "text",
+                  "value": "10"
+                },
+                {
+                  "key": "pageMode",
+                  "type": "text",
+                  "value": "custom"
+                },
+                {
+                  "key": "pageRange",
+                  "type": "text",
+                  "value": "1-3, 5, 8-10"
+                },
+                {
+                  "key": "document",
+                  "type": "file",
+                  "src": [],
+                  "contentType": "application/pdf",
+                  "description": "Select one local fictional PDF, up to 5,000,000 bytes."
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if (pm.response.code === 201) pm.collectionVariables.set(\"scratchOrderId\", String(pm.response.json().id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cancel scratch order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/orders/{{scratchOrderId}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "{{scratchOrderId}}",
+                "cancel"
+              ]
+            },
+            "description": "Owning customer. Requires an eligible unpaid scratch order without active checkout."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete scratch order",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/orders/{{scratchOrderId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "{{scratchOrderId}}"
+              ]
+            },
+            "description": "Owning customer. Create a fresh unpaid scratch order with no payment attempts."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.expect(pm.response.code).to.be.oneOf([204]));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Payments",
+      "item": [
+        {
+          "name": "Payment history",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/orders/{{orderId}}/payments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "{{orderId}}",
+                "payments"
+              ]
+            },
+            "description": "Authorized customer (own order), staff (paid order) or owner. Reads local history; no Xendit configuration required."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Manual only. For a single Send, comment out the next line; restore it afterwards.",
+                  "pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Start or resume test checkout",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/orders/{{orderId}}/payments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "{{orderId}}",
+                "payments"
+              ]
+            },
+            "description": "Owning customer, Xendit Test Mode configured. Use a payable order with a PDF and an amount within configured limits. New returns 201; resumed active checkout returns 200. Keep attemptRef for cancellation or callback matching."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Manual only. For a single Send, comment out the next line; restore it afterwards.",
+                  "pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200 or 201\", () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));",
+                  "if ([200, 201].includes(pm.response.code)) pm.collectionVariables.set(\"attemptRef\", pm.response.json().attemptRef);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cancel active test checkout",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/orders/{{orderId}}/payments/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "{{orderId}}",
+                "payments",
+                "cancel"
+              ]
+            },
+            "description": "Owning customer, Xendit Test Mode configured. Requires this order’s active, unpaid attemptRef. The provider must confirm cancellation.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"attemptRef\": \"{{attemptRef}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Manual only. For a single Send, comment out the next line; restore it afterwards.",
+                  "pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Test webhook — completed",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-callback-token",
+                "value": "{{webhookToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/payments/webhook",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payments",
+                "webhook"
+              ]
+            },
+            "description": "Provider callback, Xendit Test Mode configured. Optional manual replay of a matching actual sandbox event only. Fill in trusted business, session and attempt identifiers, PHP amount and callback token from your test setup; the completed example also needs the captured payment ID. No browser role required.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"event\": \"payment_session.completed\",\n  \"business_id\": \"{{businessId}}\",\n  \"data\": {\n    \"reference_id\": \"{{attemptRef}}\",\n    \"payment_session_id\": \"{{paymentSessionId}}\",\n    \"country\": \"PH\",\n    \"currency\": \"PHP\",\n    \"mode\": \"PAYMENT_LINK\",\n    \"session_type\": \"PAY\",\n    \"amount\": {{amountPesos}},\n    \"status\": \"COMPLETED\",\n    \"payment_id\": \"{{paymentId}}\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Manual only. For a single Send, comment out the next line; restore it afterwards.",
+                  "pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.expect(pm.response.code).to.be.oneOf([204]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Test webhook — expired",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-callback-token",
+                "value": "{{webhookToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/payments/webhook",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payments",
+                "webhook"
+              ]
+            },
+            "description": "Provider callback, Xendit Test Mode configured. Optional manual replay of a matching actual sandbox event only. Fill in trusted business, session and attempt identifiers, PHP amount and callback token from your test setup; the completed example also needs the captured payment ID. No browser role required.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"event\": \"payment_session.expired\",\n  \"business_id\": \"{{businessId}}\",\n  \"data\": {\n    \"reference_id\": \"{{attemptRef}}\",\n    \"payment_session_id\": \"{{paymentSessionId}}\",\n    \"country\": \"PH\",\n    \"currency\": \"PHP\",\n    \"mode\": \"PAYMENT_LINK\",\n    \"session_type\": \"PAY\",\n    \"amount\": {{amountPesos}},\n    \"status\": \"EXPIRED\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Manual only. For a single Send, comment out the next line; restore it afterwards.",
+                  "pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.expect(pm.response.code).to.be.oneOf([204]));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Printing Queue",
+      "item": [
+        {
+          "name": "Paid queue",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/queue",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "queue"
+              ]
+            },
+            "description": "Staff or owner. Lists eligible paid jobs and their print specifications in FIFO order."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Customer queue access — 403",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/queue",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "queue"
+              ]
+            },
+            "description": "Customer session required for this negative role check."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.expect(pm.response.code).to.be.oneOf([403]));",
+                  "pm.test(\"JSON error message\", () => pm.expect(pm.response.json().error).to.be.a(\"string\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mark printing",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/orders/{{orderId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "{{orderId}}",
+                "status"
+              ]
+            },
+            "description": "Staff or owner. Set orderId to a paid queued job. Advances exactly one stage.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"printing\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mark ready",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/orders/{{orderId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "{{orderId}}",
+                "status"
+              ]
+            },
+            "description": "Staff or owner. Set orderId to a paid printing job. Advances exactly one stage.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"ready\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "QR and Collection",
+      "item": [
+        {
+          "name": "Get claim code",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/orders/{{orderId}}/claim",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "{{orderId}}",
+                "claim"
+              ]
+            },
+            "description": "Owning customer. Requires a paid Ready order with an unused claim. Copy code into local claimCode."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get claim QR",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/orders/{{orderId}}/qr",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "{{orderId}}",
+                "qr"
+              ]
+            },
+            "description": "Owning customer. Same Ready prerequisites. A valid cached image or reachable goQR provider is required for 200; an unavailable provider returns 503."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test(\"Response content type\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"image/png\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Complete collection",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/orders/{{orderId}}/claim",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "{{orderId}}",
+                "claim"
+              ]
+            },
+            "description": "Staff or owner. Requires the matching unused customer-presented code for this paid Ready order. Completes collection and removes the PDF.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{claimCode}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reuse consumed claim — 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/orders/{{orderId}}/claim",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "{{orderId}}",
+                "claim"
+              ]
+            },
+            "description": "Staff or owner. Repeat immediately after successful collection using the same order and code. Clear claimCode afterwards.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{claimCode}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.expect(pm.response.code).to.be.oneOf([409]));",
+                  "pm.test(\"JSON error message\", () => pm.expect(pm.response.json().error).to.be.a(\"string\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Staff Management",
+      "item": [
+        {
+          "name": "List staff",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users?role=staff",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users"
+              ],
+              "query": [
+                {
+                  "key": "role",
+                  "value": "staff"
+                }
+              ]
+            },
+            "description": "Owner. The role=staff filter is required."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create disposable staff",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users"
+              ]
+            },
+            "description": "Owner. Set an unused fictional staff email and valid local password. Captures the resulting staffId.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Staff\",\n  \"email\": \"{{newStaffEmail}}\",\n  \"password\": \"{{newStaffPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if (pm.response.code === 201) pm.collectionVariables.set(\"staffId\", String(pm.response.json().id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Deactivate disposable staff",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{staffId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{staffId}}"
+              ]
+            },
+            "description": "Owner. Use the staff account just created. Deactivates it and invalidates its sessions.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"active\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Sales Reports",
+      "item": [
+        {
+          "name": "Daily sales — JSON",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports/sales?date={{salesDate}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports",
+                "sales"
+              ],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "{{salesDate}}"
+                }
+              ]
+            },
+            "description": "Owner. Set salesDate to the desired Manila calendar day. Reports distinguish seed payments from provider payments."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test(\"Response content type\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Daily sales — CSV",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports/sales.csv?date={{salesDate}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports",
+                "sales.csv"
+              ],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "{{salesDate}}"
+                }
+              ]
+            },
+            "description": "Owner. Set salesDate to the desired Manila calendar day. Reports distinguish seed payments from provider payments."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test(\"Response content type\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"text/csv\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

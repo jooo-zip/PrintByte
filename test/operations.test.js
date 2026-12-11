@@ -1,16 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {DatabaseSync} from "node:sqlite";
-import {readFile} from "node:fs/promises";
+import {schema} from "../src/db/worker.js";
 import {randomBytes} from "node:crypto";
 import {runOperations,dayBounds} from "../src/operations/store.js";
-import {qrImage} from "../src/operations/qr.js";
+import {createQrCache,qrImage} from "../src/operations/qr.js";
 import {cell,salesCsv} from "../src/operations/export.js";
 import {operationsRouter} from "../src/operations/routes.js";
 import express from "express";
 import bcrypt from "bcryptjs";
 
-const schema=await readFile(new URL("../src/db/schema.sql",import.meta.url),"utf8");
 const start="2020-12-05T16:00:00.000Z",end="2020-12-06T16:00:00.000Z",created="2020-12-01T00:00:00.000Z";
 function fixture(t) {
     const db=new DatabaseSync(":memory:");db.exec("PRAGMA foreign_keys=ON");db.exec(schema);t.after(()=>db.close());
@@ -56,6 +55,20 @@ test("Manila boundaries, paid provenance and safe CSV",async t=>{
     assert.equal((await salesCsv(r)).split("\r\n").length,4);
     assert.equal(cell('a,"b"\nc'),'"a,""b""\nc"');assert.ok(cell(" =SUM(1)").startsWith('"\''));
 });
+test("QR cache evicts the oldest of 17 images and expires entries at 60 seconds even after a hit", t=>{
+    t.mock.timers.enable({apis:["Date","setTimeout"]});
+    const cache=createQrCache(), image=Buffer.from("fixture");
+    for(let i=0;i<17;i++) cache.set(i,image);
+    assert.equal(cache.get(0),undefined);
+    for(let i=1;i<17;i++) assert.equal(cache.get(i),image);
+    cache.remove(2);
+    assert.equal(cache.get(2),undefined);
+    t.mock.timers.tick(59999);
+    assert.equal(cache.get(1),image);
+    t.mock.timers.tick(1);
+    assert.equal(cache.get(1),undefined);
+});
+
 test("QR sends only opaque data and handles PNG, timeout, wrong payload and refusal",async()=>{
     const code="a".repeat(32),png=Buffer.from("89504e470d0a1a0a","hex");
     const image=await qrImage(code,{transport:async(url,opts)=>{

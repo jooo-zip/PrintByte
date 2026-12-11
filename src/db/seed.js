@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
+import { samplePdf } from "./sample-pdf.js";
 
 function readDemoPasswords() {
     const passwords = new Map();
@@ -78,6 +79,10 @@ export function insertSamples(connection) {
         const order = addOrder.run(customers[i % customers.length], "Sample-" + (i + 1) + ".pdf",
             size, color, pages, copies, binding, pageRate, bindingRate, total,
             status, created, updated, paid, code, claimed);
+        if (status !== "completed") {
+            connection.prepare("INSERT INTO order_documents(order_id,contents) VALUES(?,?)")
+                .run(order.lastInsertRowid, samplePdf(pages));
+        }
         if (i < 30) {
             const attemptStatus = paid ? "paid" : ["failed", "cancelled"][i % 2];
             addPayment.run(order.lastInsertRowid, "demo-attempt-" + (i + 1), attemptStatus,

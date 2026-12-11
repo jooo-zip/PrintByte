@@ -26,6 +26,7 @@ export const paymentOperations = {
             requireValue(pending.status==="pending" && pending.source==="provider" && pending.provider_ref,"CONFLICT","Confirmation pending. Refresh status.");
             return {attempt:pending,fresh:false};
         }
+        requireValue(order.hasDocument,"CONFLICT","Attach a PDF before starting checkout.");
         requireValue(validInteger(min,1,Number.MAX_SAFE_INTEGER) && validInteger(max,min,Number.MAX_SAFE_INTEGER)
             && validInteger(order.totalCentavos,min,max),"INVALID","Amount cannot be collected online.");
         const ref=randomUUID(), now=new Date().toISOString();

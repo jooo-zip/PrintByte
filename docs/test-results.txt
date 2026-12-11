@@ -2,118 +2,160 @@
 > printbyte@1.0.0 test
 > node --test
 
-✔ normal startup reads local env, seeds before listening and preserves sanitized HTTP behavior (8342.4915ms)
-✔ registration rejects a blank name (4.8119ms)
-✔ registration rejects names over 100 characters (2.1142ms)
-✔ email validation accepts normalized email addresses (0.604ms)
-✔ invalid email addresses are rejected (0.5788ms)
-✔ passwords shorter than 8 characters are rejected (0.7849ms)
-✔ passwords exceeding 72 UTF-8 bytes are rejected (0.7278ms)
-✔ valid registration details are accepted (0.6936ms)
-✔ each account role has a different description (0.5398ms)
+✔ normal startup reads local env, seeds before listening and preserves sanitized HTTP behavior (11095.2121ms)
+✔ registration rejects a blank name (4.2408ms)
+✔ registration rejects names over 100 characters (3.0745ms)
+✔ email validation accepts normalized email addresses (6.1481ms)
+✔ invalid email addresses are rejected (0.6172ms)
+✔ passwords shorter than 8 characters are rejected (1.1023ms)
+✔ passwords exceeding 72 UTF-8 bytes are rejected (0.5127ms)
+✔ valid registration details are accepted (0.3544ms)
+✔ each account role has a different description (0.3831ms)
 ▶ auth reference uses the real worker and a disposable session store
-  ✔ register normalizes fields, forces customer and rejects a duplicate (794.5248ms)
-  ✔ registration rejects privilege fields and invalid or over-limit values (299.7207ms)
-  ✔ each seeded role gets only the approved fields and a usable private session (576.2307ms)
-  ✔ unknown, incorrect, disabled and anonymous callers cannot authenticate (367.8594ms)
-  ✔ login rotates the session and logout destroys the new session (365.5323ms)
-  ✔ server-side expiry rejects a previously working cookie (169.1611ms)
-  ✔ origin is mandatory on register, login and logout (232.0596ms)
-✔ auth reference uses the real worker and a disposable session store (10969.0412ms)
-✔ all 18 rates, bounds, exact cents, invalid fields and overflow (473.1969ms)
-✔ order ownership, snapshots, cancellation, deletion and active actor checks (313.4592ms)
-✔ concurrent checkout reserves once, resumes only for owner, protects pending order (246.8707ms)
-✔ disabled provider, zero and unsupported quotes never reserve (227.6326ms)
-✔ timeout keeps reservation; verified early callback can recover (230.4505ms)
-✔ provider error keeps reservation; verified early callback can recover (224.771ms)
-✔ EXPIRED releases only verified terminal attempt and retains history (231.9056ms)
-✔ CANCELED releases only verified terminal attempt and retains history (245.3998ms)
-✔ webhook rejects invalid evidence, rolls back both writes, settles once at capture time (350.7475ms)
-✔ isolated HTTP routes enforce input, identity, ownership and checkout response codes (477.8682ms)
-[12/8/2026, 10:32:03 PM] GET (unmatched or static) 200
-[12/8/2026, 10:32:03 PM] GET (unmatched or static) 200
-[12/8/2026, 10:32:03 PM] GET (unmatched or static) 200
-[12/8/2026, 10:32:03 PM] GET /orders 401
-[12/8/2026, 10:32:03 PM] POST /payments/webhook 503
-✔ assets load and mounted routes protect signed-out orders and disabled settlement (334.2053ms)
-✔ invalid key configuration, unsafe checkout URL and unsuccessful payment try fail closed (232.9556ms)
-✔ checkout winning an edit race preserves its amount; terminal attempts keep original terms (266.7896ms)
-✔ webhook HTTP authentication requires exactly one matching callback token (273.3601ms)
-✔ missing configuration disables settlement even with a configured provider or token alone (222.2247ms)
-✔ private runtime business ID pins session identity and staging checkout hostname is accepted (217.8936ms)
-✔ cancellation requires the owning customer, exact attempt and active unpaid matching session (259.1372ms)
-✔ ambiguous cancellation keeps the reservation until provider reconciliation (256.6003ms)
-✔ Rejects empty claim code (3.0521ms)
-✔ Rejects short claim code (0.3358ms)
-✔ Rejects uppercase claim code (0.3256ms)
-✔ Rejects invalid hexadecimal characters (0.8753ms)
-✔ Accepts valid claim code format (0.2948ms)
-✔ Rejects excessively long claim code (0.2827ms)
-✔ schema has five STRICT tables, normalized unique accounts and UTC dates (10.7244ms)
-✔ rate shapes, NULL fields, uniqueness even when inactive and safe money (7.3133ms)
-✔ bound filenames round-trip literally, with limits, snapshots and customer ownership (16.584ms)
-✔ attempt history allows terminal retries, blocks pending/paid overlap and enforces terms (14.4817ms)
-✔ claim states, chronology, session FK, expiry format and JSON shape are checked (15.1191ms)
-✔ initialization rolls back schema and earlier inserts if a later seed write fails (8152.2746ms)
-✔ worker startup errors reject, closed handles reject, and close can be repeated (225.5427ms)
-✔ timeout rejects all queued calls and stops accepting writes (256.1396ms)
-✔ incomplete Test Mode settings disable online payment before a reservation (5.3181ms)
-[12/8/2026, 10:32:08 PM] POST /login 200
-[12/8/2026, 10:32:08 PM] POST /login 200
-✔ production cookie is secure behind the configured HTTPS proxy (8536.5915ms)
-[12/8/2026, 10:32:16 PM] POST /register 201
-[12/8/2026, 10:32:16 PM] POST /login 200
-[12/8/2026, 10:32:17 PM] POST /login 200
-[12/8/2026, 10:32:17 PM] POST /login 200
-[12/8/2026, 10:32:17 PM] POST /login 200
-[12/8/2026, 10:32:17 PM] POST /orders 403
-[12/8/2026, 10:32:17 PM] POST /pricing/quote 200
-[12/8/2026, 10:32:17 PM] POST /orders 201
-[12/8/2026, 10:32:17 PM] GET /orders/:id 404
-[12/8/2026, 10:32:17 PM] GET /queue 403
-[12/8/2026, 10:32:17 PM] GET /users 403
-[12/8/2026, 10:32:17 PM] GET /users 200
-[12/8/2026, 10:32:17 PM] POST /orders/:id/payments 201
-[12/8/2026, 10:32:17 PM] POST /payments/webhook 401
-[12/8/2026, 10:32:17 PM] POST /payments/webhook 204
-[12/8/2026, 10:32:17 PM] POST /payments/webhook 204
-[12/8/2026, 10:32:17 PM] GET /queue 200
-[12/8/2026, 10:32:17 PM] PATCH /orders/:id/status 200
-[12/8/2026, 10:32:17 PM] PATCH /orders/:id/status 200
-[12/8/2026, 10:32:17 PM] GET /orders/:id/claim 404
-[12/8/2026, 10:32:17 PM] GET /orders/:id/claim 403
-[12/8/2026, 10:32:17 PM] GET /orders/:id/claim 200
-[12/8/2026, 10:32:17 PM] GET /orders/:id/qr 200
-[12/8/2026, 10:32:17 PM] POST /orders/:id/claim 200
-[12/8/2026, 10:32:17 PM] POST /orders/:id/claim 409
-[12/8/2026, 10:32:17 PM] GET /orders/:id 200
-[12/8/2026, 10:32:17 PM] GET /reports/sales 200
-[12/8/2026, 10:32:17 PM] GET /reports/sales.csv 200
-[12/8/2026, 10:32:17 PM] POST /logout 204
-[12/8/2026, 10:32:17 PM] GET /orders/:id 401
-✔ real login to paid order, staff queue, customer claim and owner sales with mocked providers (8623.5471ms)
-✔ paid FIFO, one-step transitions, customer visibility and single atomic consumption (16.0538ms)
-✔ Manila boundaries, paid provenance and safe CSV (12.0525ms)
-✔ QR sends only opaque data and handles PNG, timeout, wrong payload and refusal (39.6373ms)
-✔ isolated HTTP staff creation, bcrypt, deactivation, owner gate and text fallback (605.2025ms)
-✔ public worker dispatch reaches paid queue on disposable database (204.6073ms)
-✔ Failed claim keeps order ready and reused code is rejected (6.0068ms)
-✔ Filters mixed stages correctly (3.2587ms)
-✔ Preserves FIFO order for equal-time jobs (1.3377ms)
-✔ Returns all stages (0.5803ms)
-✔ Operations dropdown sends the All stages value understood by the queue filter (18.2848ms)
-✔ Returns empty array when no stage matches (0.5549ms)
-✔ Does not modify original input (0.5988ms)
-✔ concurrent initializers seed once, return actual counts and preserve later edits (16182.7544ms)
-✔ unknown or incomplete schema is reported and its contents survive (101.5464ms)
-✔ missing, placeholder, unsafe and reused credentials reject fresh seeding without partial data (2508.02ms)
-✔ two fresh databases accept the same role passwords across a session-secret change (11029.4814ms)
-✔ a populated database reopens without demo credentials and preserves prior hashes and records (4844.545ms)
-ℹ tests 69
+  ✔ register normalizes fields, forces customer and rejects a duplicate (579.0344ms)
+  ✔ registration rejects privilege fields and invalid or over-limit values (243.2243ms)
+  ✔ each seeded role gets only the approved fields and a usable private session (526.5026ms)
+  ✔ unknown, incorrect, disabled and anonymous callers cannot authenticate (346.305ms)
+  ✔ login rotates the session and logout destroys the new session (251.3475ms)
+  ✔ server-side expiry rejects a previously working cookie (162.4621ms)
+  ✔ origin is mandatory on register, login and logout (188.7471ms)
+✔ auth reference uses the real worker and a disposable session store (13202.7723ms)
+✔ all 18 rates, bounds, exact cents, invalid fields and overflow (498.2997ms)
+✔ page selection drives server pricing, persisted specifications and checkout locks (478.7501ms)
+✔ order ownership, snapshots, cancellation, deletion and active actor checks (389.6404ms)
+✔ concurrent checkout reserves once, resumes only for owner, protects pending order (379.1772ms)
+✔ disabled provider, zero and unsupported quotes never reserve (359.031ms)
+✔ timeout keeps reservation; verified early callback can recover (349.2082ms)
+✔ provider error keeps reservation; verified early callback can recover (319.3206ms)
+✔ EXPIRED releases only verified terminal attempt and retains history (336.2038ms)
+✔ CANCELED releases only verified terminal attempt and retains history (381.0865ms)
+✔ webhook rejects invalid evidence, rolls back both writes, settles once at capture time (405.0843ms)
+✔ isolated HTTP routes enforce input, identity, ownership and checkout response codes (731.719ms)
+[12/11/2026, 12:04:51 AM] GET (unmatched or static) 200
+[12/11/2026, 12:04:51 AM] GET (unmatched or static) 200
+[12/11/2026, 12:04:51 AM] GET (unmatched or static) 200
+[12/11/2026, 12:04:51 AM] GET /orders 401
+[12/11/2026, 12:04:51 AM] POST /payments/webhook 503
+✔ assets load and mounted routes protect signed-out orders and disabled settlement (448.718ms)
+✔ invalid key configuration, unsafe checkout URL and unsuccessful payment try fail closed (253.2558ms)
+✔ checkout winning an edit race preserves its amount; terminal attempts keep original terms (314.6659ms)
+✔ webhook HTTP authentication requires exactly one matching callback token (349.222ms)
+✔ missing configuration disables settlement even with a configured provider or token alone (247.2023ms)
+✔ private runtime business ID pins session identity and staging checkout hostname is accepted (255.7334ms)
+✔ cancellation requires the owning customer, exact attempt and active unpaid matching session (285.5183ms)
+✔ ambiguous cancellation keeps the reservation until provider reconciliation (282.0135ms)
+✔ multipart limits, file type, contents and replacement preserve the stored job (691.1942ms)
+✔ document quota uses net replacement bytes and terminal order cleanup releases storage (1150.4973ms)
+✔ filename-only order requires an attachment for fresh checkout and existing pending checkout still reconciles (302.2121ms)
+✔ invalid QR preserves typed text, then a valid scan fills the input and releases the camera (230.6041ms)
+✔ switching Ready orders ignores the old order’s delayed result (2.1662ms)
+✔ cancel during permission prompt stops a late stream without attaching it (0.849ms)
+✔ ZXing retries unreadable frames and fills the selected input when native QR is unavailable (404.3702ms)
+✔ unavailable camera API and camera denial preserve manual entry (2.3022ms)
+✔ Rejects empty claim code (2.3521ms)
+✔ Rejects short claim code (0.4179ms)
+✔ Rejects uppercase claim code (0.5077ms)
+✔ Rejects invalid hexadecimal characters (2.3535ms)
+✔ Accepts valid claim code format (0.4743ms)
+✔ Rejects excessively long claim code (0.416ms)
+✔ schema has seven STRICT tables, normalized unique accounts and UTC dates (10.2388ms)
+✔ rate shapes, NULL fields, uniqueness even when inactive and safe money (7.8121ms)
+✔ bound filenames round-trip literally, with limits, snapshots and customer ownership (12.5774ms)
+✔ attempt history allows terminal retries, blocks pending/paid overlap and enforces terms (8.5421ms)
+✔ claim states, chronology, session FK, expiry format and JSON shape are checked (7.7995ms)
+✔ initialization rolls back schema and earlier inserts if a later seed write fails (10829.2931ms)
+✔ worker startup errors reject, closed handles reject, and close can be repeated (208.6006ms)
+✔ timeout rejects all queued calls and stops accepting writes (253.8257ms)
+✔ incomplete Test Mode settings disable online payment before a reservation (7.7734ms)
+[12/11/2026, 12:04:57 AM] POST /login 200
+[12/11/2026, 12:04:57 AM] POST /login 200
+✔ production cookie is secure behind the configured HTTPS proxy (11067.9508ms)
+[12/11/2026, 12:05:03 AM] POST /register 201
+[12/11/2026, 12:05:03 AM] POST /login 200
+[12/11/2026, 12:05:03 AM] POST /login 200
+[12/11/2026, 12:05:03 AM] POST /login 200
+[12/11/2026, 12:05:03 AM] POST /login 200
+[12/11/2026, 12:05:03 AM] POST /orders 403
+[12/11/2026, 12:05:03 AM] POST /pricing/quote 200
+[12/11/2026, 12:05:03 AM] POST /orders 201
+[12/11/2026, 12:05:03 AM] GET /orders/:id/document 401
+[12/11/2026, 12:05:03 AM] GET /orders/:id/document 404
+[12/11/2026, 12:05:03 AM] GET /orders/:id/document 404
+[12/11/2026, 12:05:03 AM] GET /orders/:id/document 404
+[12/11/2026, 12:05:03 AM] GET /orders/:id/document 200
+[12/11/2026, 12:05:03 AM] GET /orders/:id 404
+[12/11/2026, 12:05:03 AM] GET /queue 403
+[12/11/2026, 12:05:03 AM] GET /users 403
+[12/11/2026, 12:05:03 AM] GET /users 200
+[12/11/2026, 12:05:03 AM] POST /orders/:id/payments 201
+[12/11/2026, 12:05:03 AM] POST /payments/webhook 401
+[12/11/2026, 12:05:03 AM] POST /payments/webhook 204
+[12/11/2026, 12:05:03 AM] POST /payments/webhook 204
+[12/11/2026, 12:05:03 AM] GET /queue 200
+[12/11/2026, 12:05:03 AM] GET /orders/:id/document 200
+[12/11/2026, 12:05:03 AM] GET /orders/:id/document 200
+[12/11/2026, 12:05:03 AM] GET /orders/:id 200
+[12/11/2026, 12:05:03 AM] PATCH /orders/:id/status 200
+[12/11/2026, 12:05:03 AM] GET /orders/:id/document 200
+[12/11/2026, 12:05:03 AM] GET /orders/:id/document 200
+[12/11/2026, 12:05:03 AM] GET /orders/:id 200
+[12/11/2026, 12:05:03 AM] PATCH /orders/:id/status 200
+[12/11/2026, 12:05:03 AM] GET /orders/:id/document 200
+[12/11/2026, 12:05:03 AM] GET /orders/:id/document 200
+[12/11/2026, 12:05:03 AM] GET /orders/:id 200
+[12/11/2026, 12:05:03 AM] GET /orders/:id/claim 404
+[12/11/2026, 12:05:03 AM] GET /orders/:id/claim 403
+[12/11/2026, 12:05:04 AM] GET /orders/:id/claim 200
+[12/11/2026, 12:05:04 AM] GET /orders/:id/qr 503
+[12/11/2026, 12:05:04 AM] GET /orders/:id/qr 200
+[12/11/2026, 12:05:04 AM] GET /orders/:id/qr 200
+[12/11/2026, 12:05:04 AM] GET /orders/:id/qr 401
+[12/11/2026, 12:05:04 AM] GET /orders/:id/qr 404
+[12/11/2026, 12:05:04 AM] GET /orders/:id/qr 403
+[12/11/2026, 12:05:04 AM] GET /orders/:id/qr 403
+[12/11/2026, 12:05:04 AM] POST /orders/:id/claim 409
+[12/11/2026, 12:05:04 AM] POST /orders/:id/claim 200
+[12/11/2026, 12:05:04 AM] GET /orders/:id/qr 409
+[12/11/2026, 12:05:04 AM] GET /orders/:id/document 404
+[12/11/2026, 12:05:04 AM] GET /orders/:id/document 404
+[12/11/2026, 12:05:04 AM] GET /orders/:id/document 404
+[12/11/2026, 12:05:04 AM] POST /orders/:id/claim 409
+[12/11/2026, 12:05:04 AM] GET /orders/:id 200
+[12/11/2026, 12:05:04 AM] GET /orders/:id/payments 200
+[12/11/2026, 12:05:04 AM] GET /reports/sales 200
+[12/11/2026, 12:05:04 AM] GET /reports/sales.csv 200
+[12/11/2026, 12:05:04 AM] POST /logout 204
+[12/11/2026, 12:05:04 AM] GET /orders/:id 401
+✔ custom-page PDF order from login through mocked settlement, staff collection, history and owner sales (6481.1395ms)
+✔ paid FIFO, one-step transitions, customer visibility and single atomic consumption (30.9813ms)
+✔ Manila boundaries, paid provenance and safe CSV (27.5845ms)
+✔ QR cache evicts the oldest of 17 images and expires entries at 60 seconds even after a hit (4.5209ms)
+✔ QR sends only opaque data and handles PNG, timeout, wrong payload and refusal (64.2342ms)
+✔ isolated HTTP staff creation, bcrypt, deactivation, owner gate and text fallback (708.2474ms)
+✔ public worker dispatch reaches paid queue on disposable database (203.0241ms)
+✔ Failed claim keeps order ready and reused code is rejected (8.7779ms)
+✔ peso text converts exactly through the largest safe centavo amount (3.5501ms)
+✔ invalid, signed, scientific and unsafe peso inputs are rejected (1.3613ms)
+✔ successful rate update sends integer centavos and restores the editor (4.6577ms)
+✔ failed validation or request preserves the typed rate and restores the button (1.8821ms)
+✔ Filters mixed stages correctly (4.5173ms)
+✔ Preserves FIFO order for equal-time jobs (0.4233ms)
+✔ Returns all stages (2.0089ms)
+✔ Operations dropdown sends the All stages value understood by the queue filter (16.2597ms)
+✔ Returns empty array when no stage matches (0.6821ms)
+✔ Does not modify original input (0.6889ms)
+✔ concurrent initializers seed once, return actual counts and preserve later edits (16066.9629ms)
+✔ unknown or incomplete schema is reported and its contents survive (80.1149ms)
+✔ missing, placeholder, unsafe and reused credentials reject fresh seeding without partial data (2636.3579ms)
+✔ two fresh databases accept the same role passwords across a session-secret change (12567.6242ms)
+✔ v2 preserves PDFs and recorded orders, v1 preserves filename-only orders, and v3 reopens without credentials (5786.1383ms)
+ℹ tests 83
 ℹ suites 0
-ℹ pass 69
+ℹ pass 83
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 35503.2171
+ℹ duration_ms 38937.1022
+found 0 vulnerabilities
+Student UI acceptance checks passed.

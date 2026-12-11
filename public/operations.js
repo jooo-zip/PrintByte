@@ -1,5 +1,11 @@
 import { filterQueue } from "./queue-filter.js";
+import { printDetails } from "./page-selection.js";
 import { isValidClaimCode } from "./claim-validation.js";
+import { createClaimScanner } from "./claim-scanner.js";
+import { formatPesos, savePesoRate } from "./owner-pricing.js";
+const scanner = createClaimScanner();
+window.addEventListener("pagehide", () => scanner.stop());
+document.addEventListener("visibilitychange", () => { if (document.hidden) scanner.stop(); });
 const el = id => document.getElementById(id);
 async function api(path, method = "GET", body) {
     const res = await fetch("/api/" + path, { method, cache: "no-store", headers: { "Content-Type": "application/json" }, body: body && JSON.stringify(body) });
@@ -20,7 +26,10 @@ function button(parent, label, fn) {
     const b = document.createElement("button"); b.textContent = label; b.onclick = () => work(fn); parent.append(b);
 }
 async function queue() {
-    const rows = await api("queue"), panel = el("queue"); panel.replaceChildren();
+    scanner.stop();
+    const rows = await api("queue"), panel = el("queue");
+    scanner.stop(); // A scan may have started while the refresh was pending.
+    panel.replaceChildren();
     // DANICA TASK: filter rows without changing FIFO order.
     const filteredRows = filterQueue(rows, el("stage").value);
     if (!filteredRows.length) card(panel, "Queue is empty.");
@@ -34,20 +43,47 @@ async function queue() {
         stage.className = "badge"; stage.textContent = row.status;
         heading.append(title, stage);
         const specs = document.createElement("p");
-        specs.textContent = [row.paperSize.toUpperCase(), colorLabel(row.colorMode), row.pages + " pages",
-            row.copies + " copies", row.bindingType === "none" ? "Unbound" : row.bindingType + " binding"].join(" · ");
+        specs.textContent = printDetails(row);
+        if (!row.hasDocument) specs.append(" · No PDF on file.");
         const payment = document.createElement("p");
         payment.textContent = "Order " + row.id + " · " + sourceLabels[row.source] + " · Paid " +
             new Date(row.paidAt).toLocaleString("en-PH", {timeZone:"Asia/Manila"}) + " (Manila)";
         c.append(heading, specs, payment);
+        const actions = document.createElement("div");
+        actions.className = "actions";
+        c.append(actions);
+        if (row.hasDocument) {
+            const link = document.createElement("a");
+            link.href = "/api/orders/" + row.id + "/document";
+            link.target = "_blank";
+            link.rel = "noopener";
+            link.textContent = "Open PDF (new tab)";
+            actions.append(link);
+        }
         if (row.status === "ready") {
             const code = document.createElement("input");
             code.setAttribute("aria-label", "Claim code for Order " + row.id);
             code.placeholder = "Enter 32-character claim code";
             const label = document.createElement("label");
             label.textContent = "Claim code"; label.append(code); c.append(label);
+            const toggle = document.createElement("button");
+            toggle.type = "button";
+            toggle.textContent = "Scan QR";
+            const video = document.createElement("video");
+            video.hidden = true;
+            video.playsInline = true;
+            video.muted = true;
+            video.setAttribute("aria-label", "Claim QR camera preview");
+            const notice = document.createElement("span");
+            notice.setAttribute("role", "status");
+            const controls = { input: code, toggle, video, notice };
+            toggle.onclick = () => scanner.scan(controls);
+            const claimActions = document.createElement("div");
+            claimActions.className = "actions";
+            claimActions.append(toggle);
+            c.append(claimActions, video, notice);
 
-            button(c, "Complete claim", async () => {
+            button(claimActions, "Complete claim", async () => {
                 if (!isValidClaimCode(code.value)) {
                     code.focus();
                     throw Error("Enter a valid 32-character lowercase hexadecimal claim code.");
@@ -66,7 +102,7 @@ async function queue() {
             });
         } else {
             const status = row.status === "queued" ? "printing" : "ready";
-            button(c, "Mark " + status, async () => { await api("orders/" + row.id + "/status", "PATCH", { status }); await queue(); });
+            button(actions, "Mark " + status, async () => { await api("orders/" + row.id + "/status", "PATCH", { status }); await queue(); });
         }
     }
 }
@@ -85,13 +121,15 @@ async function rates() {
         const label = document.createElement("label");
         const rateName = rate.paperSize ? rate.paperSize.toUpperCase() + " · " + colorLabel(rate.colorMode)
             : (rate.bindingType === "none" ? "No binding" : rate.bindingType + " binding");
-        label.textContent = rateName + " (centavos)";
-        const input = document.createElement("input"); input.type = "number"; input.min = "0"; input.value = rate.amountCentavos;
-        const equivalent = document.createElement("small");
-        equivalent.textContent = money(rate.amountCentavos);
-        input.oninput = () => { equivalent.textContent = input.value && input.checkValidity() ? money(input.valueAsNumber) : ""; };
-        label.append(input, equivalent); c.append(label);
-        button(c, "Save rate", async () => { if (!input.value || !input.checkValidity()) throw Error("Enter whole centavos."); await api("pricing/" + rate.id, "PUT", { amountCentavos: Number(input.value) }); await rates(); });
+        label.textContent = rateName + " (₱)";
+        const input = document.createElement("input");
+        input.inputMode = "decimal";
+        input.value = formatPesos(rate.amountCentavos);
+        label.append(input);
+        const save = document.createElement("button");
+        save.textContent = "Save rate";
+        save.onclick = () => work(() => savePesoRate(input, save, body => api("pricing/" + rate.id, "PUT", body)));
+        c.append(label, save);
     }
 }
 el("refresh").onclick = () => work(queue); el("stage").onchange = () => work(queue);

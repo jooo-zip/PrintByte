@@ -16,6 +16,7 @@
   <nav id="owner-nav" aria-label="Owner tools" hidden><a href="#queuePanel">Queue</a><a href="#staff-section">Staff</a><a href="#pricing-section">Pricing</a><a href="#sales-section">Sales</a></nav>
   <section id="queuePanel" class="panel" hidden>
     <div class="heading-row"><h2>Printing queue</h2><button class="outline" id="refresh">Refresh queue</button></div>
+    <p>Check the PDF against the declared page count. Mark the job printing when you start. In the PDF viewer’s print dialog, select all pages or enter the requested ranges. Verify the pages, copies and binding before marking the job ready.</p>
     <label class="filter">Show stage<select id="stage"><option value="all">All stages</option><option value="queued">Queued</option><option value="printing">Printing</option><option value="ready">Ready</option></select></label>
     <div id="queue" class="records"></div>
   </section>
@@ -29,7 +30,7 @@
         <details><summary>Manage staff accounts</summary><div id="users" class="records"></div></details>
       </section>
       <section class="panel" id="pricing-section"><h3>Printing &amp; binding rates</h3>
-        <p>Enter whole centavos. 100 centavos equals ₱1.</p><div id="rates" class="records"></div>
+        <p>Enter rates in Philippine pesos with up to two decimal places, such as 2.50.</p><div id="rates" class="records"></div>
       </section>
       <section class="panel" id="sales-section"><h3>Daily sales</h3>
         <label>Manila date<input type="date" id="date"></label><div class="actions"><button id="report">View sales</button><a id="csv" hidden>Download CSV</a></div><div id="sales" class="records"></div>
