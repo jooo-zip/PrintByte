@@ -32,8 +32,26 @@
       <section class="panel" id="pricing-section"><h3>Printing &amp; binding rates</h3>
         <p>Enter rates in Philippine pesos with up to two decimal places, such as 2.50.</p><div id="rates" class="records"></div>
       </section>
-      <section class="panel" id="sales-section"><h3>Daily sales</h3>
-        <label>Manila date<input type="date" id="date"></label><div class="actions"><button id="report">View sales</button><a id="csv" hidden>Download CSV</a></div><div id="sales" class="records"></div>
+      <section class="panel" id="sales-section" aria-labelledby="sales-heading">
+        <h3 id="sales-heading">Daily Sales Report</h3>
+        <p>Seeded and Xendit Test Mode payments are demonstration data.</p>
+        <form id="sales-form" class="actions">
+          <label>Report date (Manila)<input type="date" id="date" required></label>
+          <button id="report">View Sales</button>
+          <a id="xlsx" class="btn sales-download" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 16v5h16v-5"/></svg>Download Excel</a>
+        </form>
+        <p id="sales-status" role="status"></p>
+        <div id="sales" hidden>
+          <div id="sales-summary" class="sales-summary"></div>
+          <div id="sales-details" class="sales-table" role="region" aria-label="Paid transactions" tabindex="0" hidden>
+            <table>
+              <caption>Paid transactions · Philippine time</caption>
+              <thead><tr><th scope="col">Order Number</th><th scope="col">Payment Date</th><th scope="col">Payment Time</th><th scope="col">Payment Source</th><th scope="col">Amount</th></tr></thead>
+              <tbody id="sales-rows"></tbody>
+              <tfoot><tr><th scope="row" colspan="4">Grand total</th><td id="sales-total"></td></tr></tfoot>
+            </table>
+          </div>
+        </div>
       </section>
     </div>
   </section>

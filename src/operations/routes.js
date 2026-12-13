@@ -2,6 +2,7 @@ import {Router} from "express";
 import bcrypt from "bcryptjs";
 import {check} from "./store.js";
 import {salesCsv} from "./export.js";
+import {salesWorkbook} from "./sales-workbook.js";
 import {createQrCache,qrImage} from "./qr.js";
 
 // Inject Batch 02's requireUser(db), sameOrigin(origin), allowRoles and authInput.
@@ -41,9 +42,12 @@ export function operationsRouter({db,identify,sameOrigin,allowRoles,authInput,qr
         if (!cached) qrCache.set(code,image);
         res.type("png").send(image);
     });
-    for(const csv of [false,true]) add("get",csv?"/reports/sales.csv":"/reports/sales",owner,async({req,res,run})=>{
+    for(const [extension,exportReport] of [["",null],[".csv",salesCsv],[".xlsx",salesWorkbook]]) add("get","/reports/sales"+extension,owner,async({req,res,run})=>{
         const report=await run("salesForDay",{date:req.query.date});
-        if(csv) res.attachment("printbyte-sales-"+report.date+".csv").send(await salesCsv(report));
+        if(exportReport) {
+            const file=await exportReport(report);
+            res.attachment("printbyte-sales-"+report.date+extension).send(file);
+        }
         else res.json(report);
     });
     add("get","/users",owner,async({req,res,run})=>{

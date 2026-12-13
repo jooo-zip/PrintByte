@@ -1,7 +1,7 @@
 # PrintByte business rules (project design, not instructor quotations)
 
 ## Roles and screens
-Customer: public register (always customer, never select staff/owner), login/logout, pricing estimate, own job orders CRUD while eligible, test checkout and claim code when ready. Staff: sign in seeded/owner-managed account, paid queue, advance allowed statuses, verify claim code and complete, see necessary payment status. Owner: all orders/queue oversight, manage rates and staff accounts (no public elevation), daily sales report and CSV. Role checks server-side plus ownership. All screens keyboard-friendly, responsive, labelled forms, clear validation/empty/loading/error/success states. No production payment or real data. Do not claim features not implemented.
+Customer: public register (always customer, never select staff/owner), login/logout, pricing estimate, own job orders CRUD while eligible, test checkout and claim code when ready. Staff: sign in seeded/owner-managed account, paid queue, advance allowed statuses, verify claim code and complete, see necessary payment status. Owner: all orders/queue oversight, manage rates and staff accounts (no public elevation), daily sales report with Excel and CSV downloads. Role checks server-side plus ownership. All screens keyboard-friendly, responsive, labelled forms, clear validation/empty/loading/error/success states. No production payment or real data. Do not claim features not implemented.
 
 ## Demo rates (PHP; proposed/previously accepted demo values, not actual shop rates)
 | Size | B&W | Color |

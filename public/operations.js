@@ -3,6 +3,7 @@ import { printDetails } from "./page-selection.js";
 import { isValidClaimCode } from "./claim-validation.js";
 import { createClaimScanner } from "./claim-scanner.js";
 import { formatPesos, savePesoRate } from "./owner-pricing.js";
+import { setupSalesReport } from "./sales-report.js";
 const scanner = createClaimScanner();
 window.addEventListener("pagehide", () => scanner.stop());
 document.addEventListener("visibilitychange", () => { if (document.hidden) scanner.stop(); });
@@ -20,7 +21,6 @@ function card(parent, text) {
     const node = document.createElement("article"); node.className = "record"; node.textContent = text; parent.append(node); return node;
 }
 const sourceLabels = { seed: "Seeded demonstration", provider: "Xendit Test Mode" };
-const money = centavos => new Intl.NumberFormat("en-PH", {style:"currency", currency:"PHP"}).format(centavos / 100);
 const colorLabel = mode => mode === "bw" ? "Black and white" : "Color";
 function button(parent, label, fn) {
     const b = document.createElement("button"); b.textContent = label; b.onclick = () => work(fn); parent.append(b);
@@ -74,6 +74,12 @@ async function queue() {
             video.playsInline = true;
             video.muted = true;
             video.setAttribute("aria-label", "Claim QR camera preview");
+            const preview = document.createElement("div");
+            preview.className = "claim-preview";
+            const frame = document.createElement("div");
+            frame.className = "claim-frame";
+            frame.setAttribute("aria-hidden", "true");
+            preview.append(video, frame);
             const notice = document.createElement("span");
             notice.setAttribute("role", "status");
             const controls = { input: code, toggle, video, notice };
@@ -81,7 +87,7 @@ async function queue() {
             const claimActions = document.createElement("div");
             claimActions.className = "actions";
             claimActions.append(toggle);
-            c.append(claimActions, video, notice);
+            c.append(claimActions, preview, notice);
 
             button(claimActions, "Complete claim", async () => {
                 if (!isValidClaimCode(code.value)) {
@@ -134,16 +140,7 @@ async function rates() {
 }
 el("refresh").onclick = () => work(queue); el("stage").onchange = () => work(queue);
 el("staff").onsubmit = e => { e.preventDefault(); work(async () => { await api("users", "POST", Object.fromEntries(new FormData(e.target))); e.target.reset(); await staff(); }); };
-el("report").onclick = () => work(async () => {
-    const query = "?date=" + encodeURIComponent(el("date").value), r = await api("reports/sales" + query);
-    const panel = el("sales"); panel.replaceChildren();
-    for (const source of ["seed", "provider"]) card(panel, sourceLabels[source] + " · " + r[source].count + " payments · " + money(r[source].totalCentavos));
-    card(panel, "Combined total including seeded sales · " + money(r.totalCentavos));
-    for (const row of r.rows) card(panel, "Order " + row.orderId + " · " + sourceLabels[row.source] + " · " + money(row.amountCentavos) + " · " + row.paidAt);
-    if (!r.rows.length) card(panel, "No paid transactions.");
-    el("csv").href = "/api/reports/sales.csv" + query; el("csv").hidden = false;
-});
-el("date").onchange = () => { el("csv").hidden = true; el("sales").replaceChildren(); };
+setupSalesReport(el, api, sourceLabels);
 el("show").onclick = () => work(async () => {
     const path = "orders/" + encodeURIComponent(el("claimId").value); el("code").textContent = ""; el("qr").hidden = true;
     const { code } = await api(path + "/claim"); el("code").textContent = code;

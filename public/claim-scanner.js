@@ -71,7 +71,7 @@ export function createClaimScanner(browser = window) {
             video.hidden = false;
             await video.play();
             if (!current()) return;
-            notice.textContent = "Point the camera at the customer’s claim QR.";
+            notice.textContent = "Scanning… Position the customer’s QR code inside the scanning frame.";
             while (current()) {
                 if (video.readyState >= 2) {
                     const results = await detector.detect(video);
@@ -79,10 +79,11 @@ export function createClaimScanner(browser = window) {
                     const match = results.find(result => isValidClaimCode(result.rawValue));
                     if (match) {
                         input.value = match.rawValue;
-                        stop("Code scanned. Verify the order, then select Complete claim.");
+                        stop("QR code detected. Review the claim code and select Complete claim.");
                         return;
                     }
-                    if (results.length) notice.textContent = "Invalid claim QR. Try again or enter the code manually.";
+                    const invalid = "Invalid claim QR. Try again or enter the code manually.";
+                    if (results.length && notice.textContent !== invalid) notice.textContent = invalid;
                 }
                 await new Promise(resolve => setTimeout(resolve, 200));
             }

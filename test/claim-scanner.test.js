@@ -38,7 +38,7 @@ test("invalid QR preserves typed text, then a valid scan fills the input and rel
     await f.scanner.scan(selected);
     assert.equal(frames, 2);
     assert.equal(selected.input.value, code);
-    assert.match(selected.notice.textContent, /Complete claim/);
+    assert.match(selected.notice.textContent, /QR code detected.*Complete claim/);
     assert.equal(selected.video.srcObject, null);
     assert.equal(selected.video.hidden, true);
     assert.equal(f.stops(), 1);

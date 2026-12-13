@@ -32,6 +32,7 @@ Use a same-origin session cookie and server-side role and ownership checks. Prot
 | POST /api/orders/:id/claim | staff/owner | code; 200 completed, reject wrong/reused |
 | GET /api/reports/sales?date=YYYY-MM-DD | owner | 200 date,count,totalCentavos,rows |
 | GET /api/reports/sales.csv?date=YYYY-MM-DD | owner | 200 CSV, appropriate headers |
+| GET /api/reports/sales.xlsx?date=YYYY-MM-DD | owner | 200 XLSX attachment `printbyte-sales-YYYY-MM-DD.xlsx`, private, no-store. Uses the same paid rows and Manila date boundaries as JSON and CSV. Invalid dates return 400. |
 | GET /api/users?role=staff | owner | 200 sanitized staff list |
 | POST /api/users | owner | name,email,password; staff only; 201 |
 | PATCH /api/users/:id | owner | Accepts only {"active":false}. Returns 200 with the deactivated staff account and clears its sessions. |
