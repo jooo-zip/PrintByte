@@ -34,3 +34,11 @@ Checked items below record **Joseph’s manual browser results**. The full instr
 
 ### Cross-batch scenarios
 Customer registration rejects duplicate email/invalid password and role elevation. Wrong login/unauthenticated/foreign order denied. Pricing all sizes/color/binding, minimum/max, fractional/zero/out-of-range input; example 9000 centavos. CRUD only owner of eligible order; DELETE never paid. Concurrent checkout prevented; callback spoof and mismatched amount/currency/ref rejected; replay safe. Queue FIFO ties deterministic; invalid transition rejected; claim wrong/reused denied, ready-only atomic. Daily sales correct Manila midnight boundary, only verified paid and no duplication; CSV escaped. Responsive forms and role navigation, no broken placeholder controls. Test secret/cookie/redirection/CSRF decisions. Seed does not erase new users/orders. Health is liveness only.
+
+### R09 post-defense acceptance
+
+- [x] Local tests compare owner-only Excel, JSON and CSV reporting on one controlled database, including Manila date boundaries, formulas and empty results.
+- [ ] Joseph checks the report and downloads for the same Manila date, then opens the workbook in Excel and verifies filter, frozen headers, amounts and totals.
+- [ ] Joseph checks camera positioning, detection feedback, cancellation and explicit claim confirmation with a physical device.
+
+[R09 verification and handoff](handoffs/reports/R09_POST_DEFENSE.md)

@@ -10,7 +10,8 @@ A campus print shop needs to agree on which pages to print, calculate a consiste
 
 - **Order and price.** Declare the PDF’s page count, choose all pages or ranges, and select paper, color, copies and binding. The server rejects overlaps and counts selected pages per copy. At seeded A4 black-and-white rates, two soft-bound copies of pages 1–3, 5 and 8–10 cost **₱78.00**: seven pages × ₱2 plus ₱25 binding, twice.
 - **Protected printing.** Eligible unpaid orders can be edited, retaining or replacing the PDF. Pending and paid jobs lock edits. Staff open an eligible paid PDF in a new tab, set the requested range in the browser print dialog, inspect output and advance the job manually.
-- **Collection and management.** A camera scan or typed code fills the Ready job’s claim field. Staff explicitly confirm collection. Owners edit peso rates, deactivate staff and export Manila-day sales with seeded and provider amounts separated.
+- **Collection and management.** A camera guide helps staff position the QR code. A scan or typed code fills the Ready job’s claim field for explicit confirmation. Owners edit peso rates and manage staff.
+- **Daily Sales Report.** Select a Manila date and choose **View Sales**. The dashboard shows paid transactions, totals and separate subtotals for seeded and Xendit Test Mode payments. Choose **Download Excel** for a formatted workbook with formulas. CSV remains available through the owner-only sales API.
 
 ![PrintByte homepage on desktop during Batch 07](docs/evidence/batch07-home-desktop.png)
 
@@ -92,6 +93,7 @@ Example **spec**: `{"paperSize":"a4","colorMode":"bw","bindingType":"soft","tota
 | PATCH /users/:id | Owner | Deactivate staff with `{"active":false}` | 200 account |
 | GET /reports/sales?date=YYYY-MM-DD | Owner | Manila-day totals and payment provenance | 200 report |
 | GET /reports/sales.csv?date=YYYY-MM-DD | Owner | Download that day’s payment rows | 200 CSV |
+| GET /reports/sales.xlsx?date=YYYY-MM-DD | Owner | Download that day’s formatted Excel report | 200 XLSX |
 
 Common failures include 400 invalid input, 401 missing session, 403 forbidden role/origin, 404 hidden or missing record, 409 state conflict, 413 oversized PDF and 503 unavailable service. The 40 Postman examples cover 29 distinct method/path pairs. The committed manual evidence is representative, not a run of every example. [API contracts](docs/API_CONTRACTS.md) · [Importable collection](docs/postman/PrintByte.postman_collection.json) · [Manual screenshots](docs/postman/screenshots/)
 
@@ -149,7 +151,7 @@ Fictional demo logins are `customer01@example.invalid`, `staff01@example.invalid
 
 | Scope | Command or evidence | Recorded result |
 |---|---|---|
-| Application | `npm test` | 83/83 passed, zero skipped. Includes custom-page upload through mocked settlement, collection, history and sales. |
+| Application, pre-R09 | `npm test` | 83/83 passed, zero skipped. Includes custom-page upload through mocked settlement, collection, history and sales. |
 | Isolated comparison | `node --test ai-slop/compare-pricing.mjs` | 8/8 passed: four original browser cases and four improved-system cases. |
 | Student UI / dependency audit | `node scripts/check-auth-ui.mjs`, `npm audit` | Student checks passed; zero vulnerabilities reported in the recorded R05 audit. This is a dated dependency result. |
 | Manual API checks | Postman screenshots | Health, authentication, pricing and order CRUD. 40 requests prepared. Manual Postman evidence covers representative requests. |
